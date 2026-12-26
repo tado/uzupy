@@ -7,7 +7,7 @@ const { test } = require('node:test');
 const ROOT = path.join(__dirname, '..', '..');
 const source = (name) => require(path.join(ROOT, 'src/uzupy/vscode', name));
 const { findBlock, isUzupySource } = source('blocks');
-const { SOURCE, findProject, findUv, projectScript, runUv } = source('environment');
+const { SOURCE, findProject, findUv, projectScript, runUv, setupCommands, usesUzupy } = source('environment');
 const { Session } = source('session');
 
 const SONG = `from uzupy import *
@@ -50,7 +50,7 @@ test('gives the reason when the process cannot start', async () => {
   assert.deepStrictEqual(ended, [session]);
 });
 
-test('looks upwards for a uv project that uses uzupy', (t) => {
+test('looks upwards for the nearest project and whether it uses uzupy', (t) => {
   const top = fs.mkdtempSync(path.join(os.tmpdir(), 'uzupy-'));
   t.after(() => fs.rmSync(top, { recursive: true }));
   const make = (dir, text) => {
@@ -60,9 +60,12 @@ test('looks upwards for a uv project that uses uzupy', (t) => {
   };
   const songs = make('songs', '[project]\nname = "songs"\ndependencies = ["uzupy"]');
   assert.strictEqual(findProject(make('songs/live/2026')), songs);
+  assert.ok(usesUzupy(songs));
   const other = make('songs/other', '[project]\nname = "x"\ndependencies = ["uzupy-tools"]');
-  assert.strictEqual(findProject(other), null);
+  assert.strictEqual(findProject(other), other);
+  assert.ok(!usesUzupy(other));
   assert.strictEqual(findProject(path.join(ROOT, 'examples')), ROOT);
+  assert.ok(usesUzupy(ROOT));
   assert.strictEqual(findProject(make('plain')), null);
 });
 
@@ -77,10 +80,35 @@ test('finds uv on the PATH or in the usual places', (t) => {
   assert.strictEqual(findUv('/my/uv', { PATH: '' }, home), '/my/uv');
 });
 
+test('sets up a folder without touching anything outside it', { skip: !findUv('') }, async (t) => {
+  const top = fs.mkdtempSync(path.join(os.tmpdir(), 'uzupy-'));
+  t.after(() => fs.rmSync(top, { recursive: true, maxRetries: 5 }));
+  const folder = path.join(top, 'Grüße ♪');
+  fs.mkdirSync(folder);
+  fs.writeFileSync(path.join(folder, 'song.py'), 'from uzupy import *\n');
+  const lines = [];
+  for (const args of setupCommands(folder, ROOT)) {
+    assert.ok(!args.includes('tool'));
+    await runUv(findUv(''), args, (x) => lines.push(x)).catch((e) => assert.fail(`${e.message}\n${lines.join('\n')}`));
+  }
+  assert.ok(usesUzupy(findProject(folder)));
+  assert.ok(fs.existsSync(projectScript(folder)));
+  assert.deepStrictEqual(fs.readdirSync(folder).sort(), ['.venv', 'pyproject.toml', 'song.py', 'uv.lock']);
+  assert.deepStrictEqual(fs.readdirSync(top), ['Grüße ♪']);
+  assert.deepStrictEqual(setupCommands(folder), [['add', '--project', folder, SOURCE]]);
+});
+
 test('gives the reason when uv fails', async () => {
   const lines = [];
   await assert.rejects(runUv(process.execPath, ['-e', 'console.error("Grüße ♪"); process.exit(2)'], (x) => lines.push(x)), /Grüße ♪/);
   assert.deepStrictEqual(lines, ['Grüße ♪']);
+  for (const [printed, reason] of [
+    ['error: failed\n  cause: no solution\n  cause: too old\n         and so on\n\nhint: try --frozen', 'too old'],
+    ['warning: careful\nerror: failed', 'failed'],
+  ]) {
+    const uv = `console.error(${JSON.stringify(printed)}); process.exit(1)`;
+    await assert.rejects(runUv(process.execPath, ['-e', uv], () => {}), { message: reason });
+  }
   assert.strictEqual(SOURCE, 'git+https://github.com/tado/uzupy');
 });
 

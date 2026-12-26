@@ -41,8 +41,10 @@ jobs:
       - name: Install as described in the README and run
         if: ${{ !cancelled() }}
         run: |
-          uv tool install .
-          uzupy="$(uv tool dir --bin)/uzupy"
-          "$uzupy" --version
-          echo '{"id": 1, "code": "print(s(\"bd sn\").jux(rev))"}' | "$uzupy" --stdio | tee reply.txt
+          cd "$RUNNER_TEMP"
+          uv init --bare --python 3.12 songs
+          cd songs
+          uv add "$GITHUB_WORKSPACE"
+          uv run uzupy --version
+          echo '{"id": 1, "code": "print(s(\"bd sn\").jux(rev))"}' | uv run uzupy --stdio | tee reply.txt
           grep -q '"ok": true' reply.txt

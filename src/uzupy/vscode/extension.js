@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const vscode = require('vscode');
 const { findBlock, isUzupySource } = require('./blocks');
-const { SOURCE, findProject, findTool, findUv, projectScript, runUv } = require('./environment');
+const { findProject, findUv, projectScript, runUv, setupCommands, usesUzupy } = require('./environment');
 const { Session } = require('./session');
 
 const UV_GUIDE = 'https://docs.astral.sh/uv/getting-started/installation/';
@@ -120,7 +120,7 @@ function start(document) {
 async function launch(document) {
   const folder = vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath;
   const directory = document.isUntitled ? folder ?? vscode.workspace.workspaceFolders?.[0]?.uri.fsPath : path.dirname(document.fileName);
-  const command = await prepare(directory);
+  const command = await prepare(directory, folder);
   if (!command) return null;
   output.appendLine(`Starting ${command}`);
   const created = new Session(command, directory, {
@@ -138,22 +138,26 @@ async function launch(document) {
   return created;
 }
 
-/** Returns the uzupy executable. If it is missing, uv provides it, along with Python if needed. */
-async function prepare(directory) {
-  const project = directory && findProject(directory);
-  if (project) {
-    const script = projectScript(project);
-    if (!fs.existsSync(script)) await uv('Setting up the environment', ['sync', '--inexact', '--project', project]);
-    return script;
+/**
+ * Returns the uzupy executable of the project the file is in. If the file is not in one, offers to set up
+ * the folder open in VS Code, or the folder of the file. Resolves to null if the user declines.
+ */
+async function prepare(directory, open) {
+  if (!directory) throw new Error('save the file in a folder first. uzupy is set up in that folder');
+  let project = findProject(directory);
+  if (!project || !usesUzupy(project)) {
+    requireUv();
+    const setUp = project ? 'Add uzupy' : 'Set Up';
+    const question = project
+      ? `The project in ${project} does not include uzupy yet. Add it with uv?`
+      : `Set up ${open ?? directory} for uzupy with uv? This adds pyproject.toml, uv.lock and .venv to the folder.`;
+    if ((await vscode.window.showInformationMessage(question, setUp)) !== setUp) return null;
+    project ??= open ?? directory;
+    for (const args of setupCommands(project)) await uv('Setting up the folder', args);
   }
-  const installed = await findTool(requireUv());
-  if (installed) return installed;
-  const install = 'Install';
-  const answer = await vscode.window.showInformationMessage(
-    'The uzupy library is not installed yet. Install it with uv? uv also provides Python if needed.', install);
-  if (answer !== install) return null;
-  await uv('Installing', ['tool', 'install', SOURCE]);
-  return findTool(requireUv());
+  const script = projectScript(project);
+  if (!fs.existsSync(script)) await uv('Setting up the environment', ['sync', '--inexact', '--project', project]);
+  return script;
 }
 
 function requireUv() {

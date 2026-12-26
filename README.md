@@ -28,40 +28,52 @@ This is an early, minimal version. See [what is included](#what-is-included) for
 
 ## Installation
 
-[uv](https://docs.astral.sh/uv/) sets up the whole environment. You do not need to install Python yourself.
+[uv](https://docs.astral.sh/uv/) sets up uzupy inside one folder, where you keep your songs. Your other Python environments are not affected, and you do not need to install Python yourself.
 
 1. Install uv by following the [official documentation](https://docs.astral.sh/uv/getting-started/installation/).
 
-2. Install uzupy. uv also provides Python if needed.
+2. Create a folder for your songs. `--python 3.12` means Python 3.12 or newer, which uv downloads if needed.
 
    ```bash
-   uv tool install git+https://github.com/tado/uzupy
+   uv init --bare --python 3.12 songs
    ```
-
-3. Add the extension to VS Code.
 
    ```bash
-   uzupy vscode
+   cd songs
    ```
 
-   If `uzupy` is not found, run `uv tool update-shell` and open a new terminal.
+3. Add uzupy to the folder. This needs [Git](https://git-scm.com/).
 
-4. To hear anything, you also need [SuperCollider and SuperDirt](https://tidalcycles.org/docs/getting-started/tidal_start/).
+   ```bash
+   uv add git+https://github.com/tado/uzupy
+   ```
 
-To update, run these two commands.
+4. Add the extension to VS Code, then open the folder there.
+
+   ```bash
+   uv run uzupy vscode
+   ```
+
+5. To hear anything, you also need [SuperCollider and SuperDirt](https://tidalcycles.org/docs/getting-started/tidal_start/).
+
+To update, run these two commands in the folder.
 
 ```bash
-uv tool upgrade uzupy
+uv sync --upgrade-package uzupy
 ```
 
 ```bash
-uzupy vscode
+uv run uzupy vscode
 ```
+
+uzupy and its environment are in `.venv` in that folder, so deleting the folder removes them. Python itself and the download cache are kept by uv and shared between projects. The extension is installed in VS Code.
+
+If you installed uzupy earlier with `uv tool install`, you can remove that copy with `uv tool uninstall uzupy`.
 
 ## Playing
 
 1. Start SuperDirt in SuperCollider (port 57120).
-2. In VS Code, create a Python file that starts with `from uzupy import *`, or open `examples/first.py`.
+2. In VS Code, open your folder and create a Python file that starts with `from uzupy import *`. You can start from [`examples/first.py`](examples/first.py).
 3. Put the cursor inside a block and press **Control+Enter**.
 
 | Key | Action |
@@ -73,23 +85,14 @@ uzupy vscode
 - The keys only work in files that import `uzupy`.
 - If you run something that never ends, use "uzupy: Restart" from the Command Palette.
 
-Without VS Code, run `uzupy` in a terminal for an interactive session.
+Without VS Code, run `uv run uzupy` in the folder for an interactive session.
 
-### Using other Python packages
+### Other folders and packages
 
-Make the folder with your songs a uv project, and the files in it run in that project's environment.
+Your folder is an ordinary uv project. To use another Python package in your songs, add it there, for example with `uv add numpy`, and run "uzupy: Restart".
 
-```bash
-uv init songs
-```
-
-```bash
-cd songs && uv add git+https://github.com/tado/uzupy
-```
-
-The extension looks upwards from the file for the nearest `pyproject.toml`. If it mentions uzupy, that project's
-environment is used, and uv creates it if it does not exist yet. Otherwise the extension uses the uzupy
-installed with `uv tool install`.
+The extension looks upwards from the file for the nearest `pyproject.toml` and uses the environment of that project.
+If uzupy is not set up there yet, it offers to do so when you run a block, so for another folder you can skip the commands above.
 
 ## Coming from Tidal
 

@@ -1,1 +1,1 @@
-"""音の出力先。send(events) を持つものなら何でもエンジンにつなげる。"""
+"""Sound outputs. Anything with send(events) can be connected to the engine."""

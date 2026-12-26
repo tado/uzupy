@@ -1,9 +1,9 @@
-// uzupy のプロセスを 1 つ動かし、1 行に 1 つの JSON でやり取りする。
+// Runs one uzupy process and talks to it with one JSON message per line.
 const { spawn } = require('child_process');
 const readline = require('readline');
 
 class Session {
-  /** onLog は表示用の文字列を、onExit は終了を受け取る。 */
+  /** onLog receives text to display, onExit is told when the process ends. */
   constructor(command, cwd, { onLog, onExit }) {
     this.pending = new Map();
     this.nextId = 1;
@@ -15,11 +15,11 @@ class Session {
     });
     this.ready = new Promise((resolve, reject) => {
       this.process.once('error', (e) => finish(e.message));
-      this.process.once('close', () => finish(this.errors.slice(-1)[0] || 'プロセスが終了しました'));
+      this.process.once('close', () => finish(this.errors.slice(-1)[0] || 'the process ended'));
       const finish = (reason) => {
         if (this.closed) return;
         this.closed = true;
-        for (const settle of this.pending.values()) settle({ ok: false, error: `uzupy が終了しました: ${reason}` });
+        for (const settle of this.pending.values()) settle({ ok: false, error: `uzupy stopped: ${reason}` });
         this.pending.clear();
         reject(new Error(reason));
         onExit(this);
@@ -49,7 +49,7 @@ class Session {
 
   async run(request) {
     await this.ready;
-    if (this.closed) return { ok: false, error: 'uzupy が終了しています' };
+    if (this.closed) return { ok: false, error: 'uzupy is not running' };
     const id = this.nextId++;
     return new Promise((resolve) => {
       this.pending.set(id, resolve);

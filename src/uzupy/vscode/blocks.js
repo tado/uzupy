@@ -1,8 +1,8 @@
-// カーソル位置から、実行するブロックの範囲を決める。行番号は 0 から数える。
+// Finds the block to run from the cursor position. Line numbers start at 0.
 
 /**
- * 空行で区切られたまとまりを返す。範囲を選択しているときは、その行をそのまま使う。
- * @returns {{start: number, end: number, code: string} | null} 空行の上なら null
+ * Returns the lines around the cursor up to the nearest blank lines. A selection is used as it is.
+ * @returns {{start: number, end: number, code: string} | null} null on a blank line
  */
 function findBlock(lines, from, to = from) {
   const blank = (i) => lines[i].trim() === '';
@@ -20,7 +20,7 @@ function findBlock(lines, from, to = from) {
   return { start, end, code: lines.slice(start, end + 1).join('\n') };
 }
 
-/** uzupy を import しているファイルか。ほかの Python ファイルではキーを奪わない。 */
+/** Whether the file imports uzupy. The keys are left alone in other Python files. */
 function isUzupySource(text) {
   return /^[ \t]*(?:from|import)[ \t]+uzupy\b/m.test(text);
 }

@@ -1,4 +1,4 @@
-"""本物の Tidal が返したイベントと 1 つずつ照合する。"""
+"""Checks every event against what the real Tidal returned."""
 
 import json
 import unittest
@@ -13,8 +13,8 @@ from .golden.cases import CYCLES, EXPR, MINI, NOTES, NUMBERS
 GOLDEN = json.loads((Path(__file__).parent / "golden" / "tidal.json").read_text(encoding="utf-8"))
 
 
-# サイクルをまたぐイベントの「途中から」の断片だけ、Tidal と whole の表し方が違うもの。
-# 始まりを含まない断片は鳴らないので、鳴るイベントだけを比べる。
+# Here only the later fragments of events that cross a cycle boundary have a different whole
+# than in Tidal. Fragments without the start make no sound, so only sounding events are compared.
 ONSETS_ONLY = {"bd*1.5 sn"}
 
 
@@ -29,7 +29,7 @@ def _span(text):
 
 
 def normalize(events):
-    """サイクルの境目で分かれた断片をつなぎ、分かれ方の違いを無視する。"""
+    """Joins fragments split at cycle boundaries, so that differences in splitting are ignored."""
     groups = {}
     for whole, part, value in events:
         groups.setdefault((whole, _value(value)), []).append(part)
@@ -57,7 +57,7 @@ class GoldenTest(unittest.TestCase):
             got, want = (Counter({k: n for k, n in c.items() if k[0][0] == k[1][0]}) for c in (got, want))
         if got != want:
             extra, missing = list((got - want).items())[:3], list((want - got).items())[:3]
-            self.fail(f"{label}\n  uzupy だけ: {extra}\n  Tidal だけ: {missing}")
+            self.fail(f"{label}\n  only in uzupy: {extra}\n  only in Tidal: {missing}")
 
     def test_mini(self):
         for name, texts, convert in (

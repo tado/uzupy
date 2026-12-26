@@ -1,7 +1,7 @@
 [project]
 name = "uzupy"
 version = "0.2.0"
-description = "TidalCycles / Strudel 風のライブコーディングを Python で"
+description = "Live coding in Python, in the style of TidalCycles and Strudel"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "GPL-3.0-or-later"

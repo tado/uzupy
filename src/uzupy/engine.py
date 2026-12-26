@@ -1,7 +1,7 @@
-"""時計とスケジューラー。d1 << パターン で鳴らす。
+"""The clock and scheduler. Play with d1 << pattern.
 
-50 ミリ秒ごとに、次の 50 ミリ秒ぶんのイベントをパターンに問い合わせ、
-鳴らす時刻を付けて出力へ渡す。実際の発音は出力側が時刻どおりに行う。
+Every 50 ms it asks the patterns for the next 50 ms of events and hands them to the
+output with the time each should sound. The output is what plays them exactly on time.
 """
 
 from __future__ import annotations
@@ -18,11 +18,11 @@ from .core.pattern import Hap, Pattern, reify, silence
 from .outputs.superdirt import SuperDirt
 
 TICK = 0.05
-DEFAULT_CPS = 0.5625  # Tidal の初期値
+DEFAULT_CPS = 0.5625  # Tidal's default
 
 
 class Clock:
-    """実時間とサイクルを対応させる。テンポを変えても位置は飛ばない。"""
+    """Maps real time to cycles. Changing the tempo does not make the position jump."""
 
     def __init__(self, cps: float = DEFAULT_CPS, now: Callable[[], float] = time.perf_counter):
         self.now, self.cps = now, cps
@@ -35,7 +35,7 @@ class Clock:
         return self._time + (cycle - self._cycle) / self.cps
 
     def set_cps(self, cps: float, cycle: float) -> None:
-        """cycle の位置からテンポを変える。"""
+        """Changes the tempo from the given cycle on."""
         self._time, self._cycle, self.cps = self.time_at(cycle), cycle, cps
 
 
@@ -62,10 +62,10 @@ class Engine:
         self._position = Fraction(0)
         self._thread: threading.Thread | None = None
 
-    # ── 演奏の操作 ───────────────────────────────────
+    # ── Playing ───────────────────────────────────────
 
     def play(self, number: int, pattern: Any) -> None:
-        """パターンを差し替える。間違いがあれば例外を出し、前のパターンを鳴らし続ける。"""
+        """Swaps in a pattern. If it has a mistake, raises and keeps the previous one playing."""
         pattern = reify(pattern)
         begin = Fraction(floor(self._position))
         for hap in pattern.query(begin, begin + 1):
@@ -84,11 +84,11 @@ class Engine:
 
     def set_cps(self, cps: float) -> None:
         if not cps > 0:
-            raise ValueError("テンポは 0 より大きい値にしてください")
+            raise ValueError("the tempo must be greater than 0")
         with self._lock:
             self.clock.set_cps(float(cps), float(self._position))
 
-    # ── スケジューラー ────────────────────────────────
+    # ── Scheduler ─────────────────────────────────────
 
     def start(self) -> None:
         if self._thread is None:
@@ -101,45 +101,45 @@ class Engine:
         while True:
             try:
                 self.tick()
-            except Exception as e:  # 演奏を止めないため、ここでは何が起きても続ける
-                self.report(f"エンジンのエラー: {type(e).__name__}: {e}")
+            except Exception as e:  # whatever happens here, the music must go on
+                self.report(f"engine error: {type(e).__name__}: {e}")
             wake = max(wake + TICK, self.clock.now())
             time.sleep(max(0.0, wake - self.clock.now()))
 
     def connect(self, output: Any) -> None:
-        """出力先を変える。"""
+        """Changes the output."""
         self.output = output
         if self._thread:
             self._announce_output()
 
     def _announce_output(self) -> None:
-        """出力先が動いているかを、演奏を待たせずに確かめて知らせる。"""
+        """Checks whether the output is running and reports it, without holding up the music."""
         output = self.output
         if not hasattr(output, "is_running"):
             return
 
         def check() -> None:
             running = output.is_running()
-            if output is not self.output:  # 確かめている間に出力先が変わった
+            if output is not self.output:  # the output changed during the check
                 return
             place = "{}:{}".format(*output.address)
             self.report(
-                f"SuperDirt につながりました ({place})"
+                f"Connected to SuperDirt ({place})"
                 if running
-                else f"SuperDirt から返事がありません ({place})。"
-                "SuperCollider で SuperDirt を起動すると、このまま音が出ます"
+                else f"No reply from SuperDirt ({place}). "
+                "Start SuperDirt in SuperCollider and you will hear the music"
             )
 
         threading.Thread(target=check, daemon=True).start()
 
     def tick(self) -> None:
-        """前回の続きから、今 + TICK までのイベントを送る。"""
+        """Sends the events from where the last tick ended up to now + TICK."""
         with self._lock:
             now, clock = self.clock.now(), self.clock
             end = _exact(clock.cycle_at(now + TICK))
             begin = self._position
             if clock.time_at(float(begin)) < now - 2 * TICK:
-                # スリープ明けなど。過ぎた分をまとめて鳴らさず、今の位置へ飛ぶ。
+                # For example after sleep. Jump to the present instead of playing everything missed at once.
                 begin = _exact(clock.cycle_at(now))
             if end <= begin:
                 return
@@ -182,24 +182,24 @@ class Engine:
 
 
 def _exact(cycle: float) -> Fraction:
-    """問い合わせの境目。分母を小さくして計算を軽くする。"""
+    """A query boundary. A small denominator keeps the arithmetic cheap."""
     return Fraction(round(cycle * 65536), 65536)
 
 
 def _check(hap: Hap) -> None:
     if not isinstance(hap.value, dict):
         raise TypeError(
-            f"音の指定がありません: {hap.value!r}。s(...) か note(...) で始めてください"
+            f"no sound specified: {hap.value!r}. Start with s(...) or note(...)"
         )
 
 
-# ── ライブコーディング用の窓口 ─────────────────────────────
+# ── The live coding interface ─────────────────────────
 
 _engine: Engine | None = None
 
 
 def engine() -> Engine:
-    """演奏中のエンジン。最初に使うときに動き始める。"""
+    """The running engine. It starts the first time it is used."""
     global _engine
     if _engine is None:
         _engine = Engine()
@@ -208,13 +208,13 @@ def engine() -> Engine:
 
 
 def use(new: Engine) -> None:
-    """エンジンを差し替える（テストや別の出力先のため）。"""
+    """Replaces the engine (for tests and other outputs)."""
     global _engine
     _engine = new
 
 
 class Slot:
-    """d1 << s("bd sn") のように使う。"""
+    """Used as in d1 << s("bd sn")."""
 
     def __init__(self, number: int):
         self.number = number
@@ -223,11 +223,11 @@ class Slot:
         engine().play(self.number, pattern)
 
     def silence(self) -> None:
-        """止める。"""
+        """Stops it."""
         engine().play(self.number, silence)
 
     def mute(self) -> None:
-        """一時的に消す。"""
+        """Silences it for now."""
         engine().mute(self.number, True)
 
     def unmute(self) -> None:
@@ -241,17 +241,17 @@ d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12 = (Slot(i) for i in range(1, 1
 
 
 def hush() -> None:
-    """すべて止める。"""
+    """Stops everything."""
     engine().hush()
 
 
 def setcps(cps: float) -> None:
-    """テンポを 1 秒あたりのサイクル数で指定する。setcps(135/60/4) で BPM 135。"""
+    """Sets the tempo in cycles per second. setcps(135/60/4) is 135 BPM."""
     engine().set_cps(cps)
 
 
 def superdirt(host: str = "127.0.0.1", port: int = 57120, latency: float = 0.2) -> None:
-    """SuperDirt の場所や先読みの長さを変える。"""
+    """Changes where SuperDirt is and how far ahead events are sent."""
     engine().connect(SuperDirt(host, port, latency))
 
 

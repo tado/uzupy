@@ -1,8 +1,8 @@
-"""変形関数を、パターンなしで書けるようにする。
+"""Lets transforms be written without a pattern, so they can be passed around.
 
     s("bd sn").jux(rev)                  Tidal: jux rev $ s "bd sn"
     s("bd sn").every(3, fast(2).rev())   Tidal: every 3 (rev . fast 2) $ s "bd sn"
-    jux(rev)(s("bd sn"))                 前置きの書き方
+    jux(rev)(s("bd sn"))                 prefix style
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from .core.pattern import Pattern, reify
 
 
 class Transform:
-    """パターンが渡されるのを待っている変形。パターンと同じようにメソッドをつなげられる。"""
+    """A transform waiting for its pattern. Methods can be chained on it just like on a pattern."""
 
     __slots__ = ("_apply", "_name")
 
@@ -26,7 +26,7 @@ class Transform:
 
     def __getattr__(self, method: str) -> Callable[..., Transform]:
         if method.startswith("_") or not hasattr(Pattern, method):
-            raise AttributeError(f"{method} という変形はありません")
+            raise AttributeError(f"there is no transform called {method}")
 
         def chained(*args: Any, **kwargs: Any) -> Transform:
             return Transform(
@@ -37,7 +37,7 @@ class Transform:
         return chained
 
     def __repr__(self) -> str:
-        return f"<変形 {self._name}>"
+        return f"<transform {self._name}>"
 
 
 def _pending(method: str) -> Callable[..., Transform]:

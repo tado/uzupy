@@ -1,7 +1,9 @@
 # uzupy
 
-TidalCycles / Strudel 風のライブコーディングを Python で行うライブラリーです。
-パターンの計算は Python が、発音は [SuperDirt](https://github.com/musikinformatik/SuperDirt) が担当します。
+[![test](https://github.com/tado/uzupy/actions/workflows/test.yml/badge.svg)](https://github.com/tado/uzupy/actions/workflows/test.yml)
+
+A library for live coding music in Python, in the style of TidalCycles and Strudel.
+Python computes the patterns and [SuperDirt](https://github.com/musikinformatik/SuperDirt) makes the sound.
 
 ```python
 from uzupy import *
@@ -16,35 +18,35 @@ d2 << (
 )
 ```
 
-まだ最小構成です。使える関数は[下の一覧](#使えるもの)のとおりです。
+This is an early, minimal version. See [what is included](#what-is-included) for the functions you can use.
 
-## インストール
+## Installation
 
-環境づくりはすべて [uv](https://docs.astral.sh/uv/) が行います。Python を自分で入れる必要はありません。
+[uv](https://docs.astral.sh/uv/) sets up the whole environment. You do not need to install Python yourself.
 
-1. uv を入れます。Mac で Homebrew を使っている場合は次のとおりです。ほかの方法は[公式の案内](https://docs.astral.sh/uv/getting-started/installation/)を見てください。
+1. Install uv. On a Mac with Homebrew, run the command below. For other ways, see the [official guide](https://docs.astral.sh/uv/getting-started/installation/).
 
    ```bash
    brew install uv
    ```
 
-2. uzupy を入れます。必要な Python も uv が用意します。
+2. Install uzupy. uv also provides Python if needed.
 
    ```bash
    uv tool install git+https://github.com/tado/uzupy
    ```
 
-3. VS Code に拡張を入れます。
+3. Add the extension to VS Code.
 
    ```bash
    uzupy vscode
    ```
 
-   `uzupy` が見つからないと言われたら、`uv tool update-shell` を実行してターミナルを開き直してください。
+   If `uzupy` is not found, run `uv tool update-shell` and open a new terminal.
 
-4. 音を出すために、[SuperCollider と SuperDirt](https://tidalcycles.org/docs/getting-started/tidal_start/) を用意します。
+4. To hear anything, you also need [SuperCollider and SuperDirt](https://tidalcycles.org/docs/getting-started/tidal_start/).
 
-更新するときは、次の 2 つを実行します。
+To update, run these two commands.
 
 ```bash
 uv tool upgrade uzupy
@@ -54,26 +56,26 @@ uv tool upgrade uzupy
 uzupy vscode
 ```
 
-## 演奏する
+## Playing
 
-1. SuperCollider で SuperDirt を起動します（ポート 57120）。
-2. VS Code で Python のファイルを作り、`from uzupy import *` と書きます。`examples/first.py` も使えます。
-3. ブロックの中にカーソルを置いて **Control+Enter** を押します。
+1. Start SuperDirt in SuperCollider (port 57120).
+2. In VS Code, create a Python file that starts with `from uzupy import *`, or open `examples/first.py`.
+3. Put the cursor inside a block and press **Control+Enter**.
 
-| キー | 動作 |
+| Key | Action |
 |---|---|
-| Control+Enter | 空行で区切られたブロック（選択中なら選択した行）を実行 |
-| Control+Alt+H（Mac は Control+Option+H） | すべて止める |
+| Control+Enter | Run the block between blank lines, or the selected lines |
+| Control+Alt+H (Control+Option+H on a Mac) | Stop all sound |
 
-- ほかのパターンは鳴り続けます。コードに間違いがあるときは、その行にエラーを表示し、前のパターンを鳴らし続けます。
-- キーが効くのは `uzupy` を import しているファイルだけです。
-- 終わらない処理を実行してしまったら、コマンドパレットの「uzupy: 再起動」を使います。
+- Other patterns keep playing. If the code has a mistake, the error appears on that line and the previous pattern keeps playing.
+- The keys only work in files that import `uzupy`.
+- If you run something that never ends, use "uzupy: Restart" from the Command Palette.
 
-VS Code を使わないときは、ターミナルで `uzupy` を実行すると対話モードになります。
+Without VS Code, run `uzupy` in a terminal for an interactive session.
 
-### ほかの Python パッケージと一緒に使う
+### Using other Python packages
 
-曲のフォルダーを uv のプロジェクトにすると、その中のファイルはプロジェクトの環境で実行されます。
+Make the folder with your songs a uv project, and the files in it run in that project's environment.
 
 ```bash
 uv init songs
@@ -83,10 +85,11 @@ uv init songs
 cd songs && uv add git+https://github.com/tado/uzupy
 ```
 
-拡張は、ファイルから上へたどって最も近い `pyproject.toml` を見ます。そこに uzupy が書かれていればその環境を、
-なければ `uv tool install` で入れた uzupy を使います。環境がまだ無いときは uv で用意します。
+The extension looks upwards from the file for the nearest `pyproject.toml`. If it mentions uzupy, that project's
+environment is used, and uv creates it if it does not exist yet. Otherwise the extension uses the uzupy
+installed with `uv tool install`.
 
-## Tidal との対応
+## Coming from Tidal
 
 | Tidal | uzupy |
 |---|---|
@@ -102,43 +105,43 @@ cd songs && uv add git+https://github.com/tado/uzupy
 | `off 0.125 (\|+ note 12) $ ...` | `.off(1/8, add(note(12)))` |
 | `n ("0 1" + "<0 3>")` | `n(mini("0 1") + "<0 3>")` |
 
-適用の順番に注意してください。Tidal は下から上へ、uzupy は上から下へ適用します。
+Mind the order: Tidal applies functions from bottom to top, uzupy from top to bottom.
 
-## 使えるもの
+## What is included
 
-- **ミニ記法**: `[a b]` `[a, b]` `<a b>` `{a b c}%4` `*` `/` `!` `@` `_` `~` `?` `|` `.` `..` `(3,8,2)` `bd:3`、音名（`c4` `ef5`）
-- **変形**: `fast` `slow` `early` `late` `rev` `every` `off` `superimpose` `jux` `degrade_by` `sometimes_by` `sometimes`
-- **組み合わせ**: `stack` `cat` `seq` `timecat`、`set` `add` `sub` `mul` `div`
-- **連続信号**: `sine` `cosine` `saw` `isaw` `tri` `square` `rand` `irand`、`.range()` `.segment()`
-- **演奏**: `d1`〜`d12`、`.silence()` `.mute()` `.unmute()`、`hush()` `setcps()` `superdirt(port=...)`
-- **コントロール**: `src/uzupy/controls.py` の一覧。無いものは `.ctrl(名前=値)` で送れます
+- **Mini-notation**: `[a b]` `[a, b]` `<a b>` `{a b c}%4` `*` `/` `!` `@` `_` `~` `?` `|` `.` `..` `(3,8,2)` `bd:3`, and note names (`c4` `ef5`)
+- **Transforms**: `fast` `slow` `early` `late` `rev` `every` `off` `superimpose` `jux` `degrade_by` `sometimes_by` `sometimes`
+- **Combining**: `stack` `cat` `seq` `timecat`, and `set` `add` `sub` `mul` `div`
+- **Continuous signals**: `sine` `cosine` `saw` `isaw` `tri` `square` `rand` `irand`, with `.range()` and `.segment()`
+- **Playing**: `d1` to `d12`, `.silence()` `.mute()` `.unmute()`, and `hush()` `setcps()` `superdirt(port=...)`
+- **Controls**: listed in `src/uzupy/controls.py`. Send anything else with `.ctrl(name=value)`
 
-`s("bd*4").every(2, rev)` のようにパターンだけを実行すると、最初のサイクルのイベントを「出力」パネルの `uzupy` に表示します。
+If you run just a pattern, such as `s("bd*4").every(2, rev)`, the events of its first cycle appear under `uzupy` in the Output panel.
 
-まだ無いもの: ミニ記法の和音（`c'maj`）、`chop` や `ply` などほかの変形、MIDI、Ableton Link、31 平均律など。
+Not included yet: chords in the mini-notation (`c'maj`), other transforms such as `chop` and `ply`, MIDI, Ableton Link and 31-EDO, among others.
 
-## 構成
+## Structure
 
 ```
 src/uzupy/
-├── core/          時間・イベント・パターン、連続信号と乱数
-├── mini.py        ミニ記法のパーサー
-├── controls.py    s, note, room など
-├── transforms.py  jux(rev) や fast(2) を引数に渡すための仕組み
-├── engine.py      時計とスケジューラー、d1〜d12
-├── outputs/       OSC と SuperDirt
-├── live.py        エディターからコードを受け取る
-├── editor.py      VS Code 拡張を組み立てて入れる
-└── vscode/        VS Code 拡張
+├── core/          time, events and patterns, continuous signals and randomness
+├── mini.py        the mini-notation parser
+├── controls.py    s, note, room and so on
+├── transforms.py  lets you pass rev or fast(2) as an argument, as in jux(rev)
+├── engine.py      the clock and scheduler, d1 to d12
+├── outputs/       OSC and SuperDirt
+├── live.py        receives code from the editor
+├── editor.py      builds and installs the VS Code extension
+└── vscode/        the VS Code extension
 ```
 
-## 開発
+## Development
 
 ```bash
 git clone https://github.com/tado/uzupy
 ```
 
-`uv run` が Python と環境を用意します。
+`uv run` provides Python and the environment.
 
 ```bash
 uv run python -m unittest
@@ -148,11 +151,13 @@ uv run python -m unittest
 node --test tests/vscode/*.test.js
 ```
 
-拡張を変えたときは `uv run uzupy vscode` で入れ直し、VS Code のウィンドウを再読み込みします。
+On GitHub, the same tests run on Linux, Windows and macOS for every pull request and every push to main.
 
-`tests/golden/tidal.json` は本物の Tidal が返したイベントで、乱数も含めて uzupy と照合しています。
-ケースを足したときは `uv run python -m tests.golden.generate` で作り直します（ghci と Tidal が必要）。
+After changing the extension, reinstall it with `uv run uzupy vscode` and reload the VS Code window.
 
-## ライセンス
+`tests/golden/tidal.json` holds events returned by the real Tidal. uzupy is checked against them, including the random functions.
+After adding cases, regenerate it with `uv run python -m tests.golden.generate` (needs ghci and Tidal).
+
+## License
 
 GPL-3.0-or-later

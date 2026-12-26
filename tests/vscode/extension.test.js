@@ -20,7 +20,7 @@ d2 << (
     .pan("0 1")
 )`.split('\n');
 
-test('空行で区切られたブロックを選ぶ', () => {
+test('picks the block between blank lines', () => {
   assert.deepStrictEqual(findBlock(SONG, 2), { start: 2, end: 2, code: 'd1 << s("bd*4")' });
   for (const line of [4, 6, 8]) {
     const block = findBlock(SONG, line);
@@ -30,27 +30,27 @@ test('空行で区切られたブロックを選ぶ', () => {
   assert.strictEqual(findBlock(SONG, 1), null);
 });
 
-test('選択範囲は空行をまたいでそのまま使う', () => {
+test('uses a selection as it is, across blank lines', () => {
   const block = findBlock(SONG, 1, 5);
   assert.deepStrictEqual([block.start, block.end], [2, 5]);
   assert.strictEqual(findBlock(['', ' ', ''], 0, 2), null);
 });
 
-test('uzupy を使うファイルだけを対象にする', () => {
+test('only applies to files that use uzupy', () => {
   assert.ok(isUzupySource('import os\nfrom uzupy import *'));
   assert.ok(isUzupySource('import uzupy'));
   assert.ok(!isUzupySource('# from uzupy import *'));
   assert.ok(!isUzupySource('import uzupy2'));
 });
 
-test('起動できないときは理由を返す', async () => {
+test('gives the reason when the process cannot start', async () => {
   const ended = [];
   const session = new Session('/no/such/python', undefined, { onLog() {}, onExit: (s) => ended.push(s) });
   await assert.rejects(session.run({ code: '1' }), /ENOENT/);
   assert.deepStrictEqual(ended, [session]);
 });
 
-test('uzupy を使う uv プロジェクトを、上へたどって探す', (t) => {
+test('looks upwards for a uv project that uses uzupy', (t) => {
   const top = fs.mkdtempSync(path.join(os.tmpdir(), 'uzupy-'));
   t.after(() => fs.rmSync(top, { recursive: true }));
   const make = (dir, text) => {
@@ -66,7 +66,7 @@ test('uzupy を使う uv プロジェクトを、上へたどって探す', (t) 
   assert.strictEqual(findProject(make('plain')), null);
 });
 
-test('uv を PATH か標準の場所から探す', (t) => {
+test('finds uv on the PATH or in the usual places', (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'uzupy-'));
   t.after(() => fs.rmSync(home, { recursive: true }));
   const uv = path.join(home, '.local', 'bin', process.platform === 'win32' ? 'uv.exe' : 'uv');
@@ -77,23 +77,23 @@ test('uv を PATH か標準の場所から探す', (t) => {
   assert.strictEqual(findUv('/my/uv', { PATH: '' }, home), '/my/uv');
 });
 
-test('uv の失敗は理由を返す', async () => {
+test('gives the reason when uv fails', async () => {
   const lines = [];
-  await assert.rejects(runUv(process.execPath, ['-e', 'console.error("だめ"); process.exit(2)'], (x) => lines.push(x)), /だめ/);
-  assert.deepStrictEqual(lines, ['だめ']);
+  await assert.rejects(runUv(process.execPath, ['-e', 'console.error("Grüße ♪"); process.exit(2)'], (x) => lines.push(x)), /Grüße ♪/);
+  assert.deepStrictEqual(lines, ['Grüße ♪']);
   assert.strictEqual(SOURCE, 'git+https://github.com/tado/uzupy');
 });
 
-test('本物の uzupy とやり取りする', { skip: !fs.existsSync(projectScript(ROOT)) }, async () => {
+test('talks to the real uzupy', { skip: !fs.existsSync(projectScript(ROOT)) }, async () => {
   const logs = [];
   const session = new Session(projectScript(ROOT), ROOT, { onLog: (x) => logs.push(x), onExit() {} });
   const [good, bad] = await Promise.all([
-    session.run({ code: "print('やあ')", line: 1, file: 'a.py' }),
+    session.run({ code: "print('Grüße ♪')", line: 1, file: 'a.py' }),
     session.run({ code: 'd1 << (', line: 5, file: 'a.py' }),
   ]);
   assert.strictEqual(good.ok, true);
   assert.deepStrictEqual([bad.ok, bad.line], [false, 5]);
-  assert.ok(logs.includes('やあ'));
+  assert.ok(logs.includes('Grüße ♪'));
   const stuck = session.run({ code: 'while True: pass' });
   session.stop();
   assert.strictEqual((await stuck).ok, false);

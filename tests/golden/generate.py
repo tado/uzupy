@@ -1,8 +1,8 @@
-"""インストール済みの Tidal から正解データを作り直す。
+"""Regenerates the expected results from the installed Tidal.
 
     uv run python -m tests.golden.generate
 
-ghci と tidal パッケージが必要（音は出さない）。テストの実行だけなら不要。
+Needs ghci and the tidal package (it makes no sound). Not needed just to run the tests.
 """
 
 import json
@@ -64,7 +64,7 @@ def main():
     if run.stderr:
         print(run.stderr[:3000])
     OUT.write_text(json.dumps({"tidal": version, "cycles": CYCLES, "events": data}, ensure_ascii=False))
-    print(f"Tidal {version}: {len(data)} / {len(lines)} 件にイベントあり -> {OUT.name}")
+    print(f"Tidal {version}: {len(data)} of {len(lines)} cases have events -> {OUT.name}")
 
 
 if __name__ == "__main__":

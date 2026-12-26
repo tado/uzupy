@@ -1,4 +1,4 @@
-"""ミニ記法のパーサー。"bd(3,8) <sn cp>*2" のような文字列をパターンにする。"""
+"""The mini-notation parser. Turns strings like "bd(3,8) <sn cp>*2" into patterns."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from .core.signal import rand
 
 
 class MiniError(ValueError):
-    """ミニ記法の間違い。位置を ^ で示す。"""
+    """A mistake in the mini-notation. A ^ marks the position."""
 
     def __init__(self, message: str, text: str, column: int):
         super().__init__(f"{message}\n  {text}\n  {' ' * column}^")
@@ -38,33 +38,33 @@ def _number(word: str) -> int | float | Fraction | None:
 
 
 def as_auto(word: str) -> Any:
-    """数値に見えれば数値、そうでなければ文字列。"""
+    """A number if it looks like one, otherwise a string."""
     return word if (n := _number(word)) is None else n
 
 
 def as_word(word: str) -> str:
-    """常に文字列（サンプル名の 808 など）。"""
+    """Always a string (for sample names such as 808)."""
     return word
 
 
 def as_number(word: str) -> Any:
     if (n := _number(word)) is None:
-        raise ValueError(f"数値が必要です: {word}")
+        raise ValueError(f"expected a number: {word}")
     return n
 
 
 def as_note(word: str) -> Any:
-    """数値か音名。Tidal と同じく c5 が 0、オクターブを省くと 5。"""
+    """A number or a note name. As in Tidal, c5 is 0 and the default octave is 5."""
     if (n := _number(word)) is not None:
         return n
     if m := _NOTE.match(word):
         octave = int(m[3]) if m[3] else 5
         return _NOTE_PITCH[m[1]] + sum(_ACCIDENTAL[a] for a in m[2]) + (octave - 5) * 12
-    raise ValueError(f"数値か音名が必要です: {word}")
+    raise ValueError(f"expected a number or a note name: {word}")
 
 
 class _Step:
-    """並びの中の 1 要素。@3 や _ で長さ、! で繰り返しが増える。"""
+    """One step of a sequence. @3 and _ make it longer, ! repeats it."""
 
     __slots__ = ("pat", "weight", "times")
 
@@ -89,23 +89,23 @@ class _Parser:
     def expect(self, ch: str) -> None:
         self.spaces()
         if self.peek() != ch:
-            raise self.fail(f"「{ch}」が必要です")
+            raise self.fail(f"expected '{ch}'")
         self.pos += 1
 
     def new_seed(self) -> int:
         self.seed += 1
         return self.seed - 1
 
-    # ── 並び ──────────────────────────────────────
+    # ── Sequences ─────────────────────────────────
 
     def parse(self) -> Pattern:
         pat = self.group("")
         if self.pos != len(self.text):
-            raise self.fail(f"ここに「{self.peek()}」は書けません")
+            raise self.fail(f"unexpected '{self.peek()}'")
         return pat
 
     def alternatives(self, close: str) -> tuple[str, list[list[_Step]]]:
-        """「,」か「|」で区切られた並び。"""
+        """Sequences separated by "," or "|"."""
         seqs = [self.sequence(close)]
         sep = self.peek() if self.peek() in (",", "|") else ""
         while sep and self.peek() == sep:
@@ -134,7 +134,7 @@ class _Parser:
                 at = self.pos
                 self.pos += 2
                 if not steps:
-                    raise self.fail("「..」の前に数値が必要です", at)
+                    raise self.fail("expected a number before '..'", at)
                 self.spaces()
                 steps[-1].pat = _enumerate(steps[-1].pat, self.step().pat, self, at)
             elif c == ".":
@@ -144,7 +144,7 @@ class _Parser:
                 steps = []
             elif c in "_@!":
                 if not steps:
-                    raise self.fail(f"「{c}」の前に音が必要です")
+                    raise self.fail(f"expected a sound before '{c}'")
                 self.lengthen(steps[-1], c)
             else:
                 steps.append(self.step())
@@ -164,7 +164,7 @@ class _Parser:
         else:
             step.weight += to_time(float(m[0])) - 1 if m else 1
 
-    # ── 1 要素 ─────────────────────────────────────
+    # ── Steps ─────────────────────────────────────
 
     def step(self) -> _Step:
         pat = self.term()
@@ -187,7 +187,7 @@ class _Parser:
                 return _Step(pat)
 
     def numbers(self, parse: Callable[[], Any]) -> Any:
-        """引数の部分は、音の種類に関係なく数値として読む。"""
+        """Arguments are always read as numbers, whatever the pattern contains."""
         outer, self.convert = self.convert, as_number
         try:
             return parse()
@@ -201,7 +201,7 @@ class _Parser:
         self.pos += 1
         args = self.numbers(lambda: self.alternatives(")"))[1]
         if len(args) not in (2, 3):
-            raise self.fail("(3,8) か (3,8,2) のように書きます")
+            raise self.fail("expected something like (3,8) or (3,8,2)")
         self.expect(")")
         return euclid(pat, *(_sequence_pattern(a)[1] for a in args))
 
@@ -220,7 +220,7 @@ class _Parser:
             close = ">" if c == "<" else "}"
             sep, seqs = self.alternatives(close)
             if sep == "|":
-                raise self.fail("ここに「|」は書けません")
+                raise self.fail("unexpected '|'")
             self.expect(close)
             sized = [_sequence_pattern(s) for s in seqs]
             steps: Any = 1 if c == "<" else sized[0][0]
@@ -237,7 +237,7 @@ class _Parser:
             return stack(*pats)
         m = _WORD.match(self.text, self.pos)
         if not m:
-            raise self.fail(f"ここに「{c}」は書けません" if c else "続きが必要です")
+            raise self.fail(f"unexpected '{c}'" if c else "unexpected end of pattern")
         self.pos = m.end()
         try:
             return pure(self.convert(m[0]))
@@ -246,18 +246,18 @@ class _Parser:
 
 
 def _sequence_pattern(steps: list[_Step]) -> tuple[Fraction, Pattern]:
-    """(ステップ数, 1 サイクルに並べたパターン)"""
+    """(number of steps, the steps laid out over one cycle)"""
     parts = [(s.weight, s.pat) for s in steps for _ in range(s.times)]
     return sum((w for w, _ in parts), Fraction(0)), timecat(*parts)
 
 
 def _enumerate(lo: Pattern, hi: Pattern, parser: _Parser, at: int) -> Pattern:
-    """0 .. 7。Tidal と同じく、全体で 1 ステップと数える。"""
+    """0 .. 7. As in Tidal, the whole range counts as one step."""
 
     def numbers(pair):
         a, b = pair
         if not (isinstance(a, int) and isinstance(b, int)):
-            raise parser.fail("「..」には整数が必要です", at)
+            raise parser.fail("'..' needs whole numbers", at)
         run = range(a, b + 1) if a <= b else range(a, b - 1, -1)
         return timecat(*((1, pure(v)) for v in run))
 
@@ -266,7 +266,7 @@ def _enumerate(lo: Pattern, hi: Pattern, parser: _Parser, at: int) -> Pattern:
 
 @lru_cache(maxsize=2048)
 def mini(text: str, convert: Callable[[str], Any] = as_auto) -> Pattern:
-    """ミニ記法の文字列をパターンにする。"""
+    """Turns a mini-notation string into a pattern."""
     return _Parser(text, convert).parse()
 
 

@@ -1,1 +1,1 @@
-"""パターンの核。音の出力には依存しない。"""
+"""The pattern core. It does not depend on any sound output."""

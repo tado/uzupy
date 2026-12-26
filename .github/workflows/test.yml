@@ -31,14 +31,14 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
-      - name: 本体のテスト
+      - name: Test the library
         run: uv run --locked python -m unittest -v
 
-      - name: VS Code 拡張のテスト
+      - name: Test the VS Code extension
         if: ${{ !cancelled() }}
         run: node --test tests/vscode/*.test.js
 
-      - name: README の手順で入れて動かす
+      - name: Install as described in the README and run
         if: ${{ !cancelled() }}
         run: |
           uv tool install .

@@ -1,6 +1,6 @@
-"""Tidal の式と、それに対応する uzupy の式。
+"""Tidal expressions and their uzupy equivalents.
 
-MINI は両方に同じ文字列を渡す。EXPR は (Tidal の式, 型, uzupy の式)。
+MINI strings are given to both as they are. EXPR holds (Tidal expression, type, uzupy expression).
 """
 
 from uzupy import *  # noqa: F403

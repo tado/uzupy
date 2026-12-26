@@ -1,7 +1,5 @@
 import json
 import os
-import subprocess
-import sys
 import tempfile
 import tomllib
 import unittest
@@ -30,14 +28,14 @@ class EditorTest(unittest.TestCase):
         self.assertEqual(packed, {p.name for p in editor.SOURCE.iterdir()})
 
     def test_runs_the_code_command(self):
-        """本物と同じ並びの code コマンドを置いて、渡される引数を確かめる。"""
+        """Puts a code command in place, laid out like the real one, and checks its arguments."""
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory) / "Microsoft VS Code" / "bin"
             folder.mkdir(parents=True)
             log = folder / "args.txt"
             (folder / "code").write_text(f'#!/bin/sh\necho "$@" > "{log}"\n', encoding="utf-8", newline="\n")
             (folder / "code").chmod(0o755)
-            if os.name == "nt":  # Windows では拡張子のない code は sh 用で、code.cmd が本体
+            if os.name == "nt":  # on Windows, code without an extension is for sh and code.cmd is the real one
                 (folder / "code.cmd").write_text(f'@echo %* > "{log}"\n', encoding="utf-8")
             path = os.pathsep.join([str(folder), os.environ["PATH"]])
             with mock.patch.dict(os.environ, PATH=path), mock.patch("builtins.print"):
@@ -45,18 +43,6 @@ class EditorTest(unittest.TestCase):
             args = log.read_text(encoding="utf-8")
         self.assertIn("--install-extension", args)
         self.assertIn(f"uzupy-{uzupy.__version__}.vsix", args)
-
-
-class CommandTest(unittest.TestCase):
-    def test_help_without_japanese_encoding(self):
-        """英語版 Windows でパイプにつないだときなど、日本語を書けない出力でも落ちない。"""
-        done = subprocess.run(
-            [sys.executable, "-m", "uzupy", "--help"],
-            capture_output=True,
-            env={**os.environ, "PYTHONIOENCODING": "cp1252"},
-        )
-        self.assertEqual(done.returncode, 0, done.stderr.decode(errors="replace"))
-        self.assertIn(b"vscode", done.stdout)
 
 
 if __name__ == "__main__":

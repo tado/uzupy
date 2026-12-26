@@ -362,11 +362,11 @@ class Pattern:
     def gap(self, n: Any) -> Pattern:
         """Like chop, but silent for every other 1/n of a cycle.
 
-        As in Tidal, sample number 1 is used if n is not set.
+        Tidal switches to sample number 1 if n is not set. Here it stays at 0, as in chop.
         """
 
         def gated(k):
-            gate = cat(pure({"n": 1}), silence)._fast(k)
+            gate = cat(pure({}), silence)._fast(k)
             return gate.combine(self._chop(k), _replace, "both")
 
         return _with_arg(n, lambda k: gated(int(k)))

@@ -27,6 +27,11 @@ class ChopTest(unittest.TestCase):
             [(0, 0), (0.25, 0.25), (1, 0.5), (1.25, 0.75)],
         )
 
+    def test_gap_leaves_the_sample_number_alone(self):
+        """Tidal sets n to 1 here, which plays a different sample than chop does."""
+        self.assertEqual([h.value for h in s("bd").gap(2)(0, 1)], [{"s": "bd", "begin": 0.0, "end": 0.5}])
+        self.assertEqual([h.value["n"] for h in s("bd:3").gap(2)(0, 1)], [3])
+
     def test_values_without_a_name(self):
         with self.assertRaisesRegex(TypeError, "Name the value"):
             mini("1 2").chop(2)(0, 1)

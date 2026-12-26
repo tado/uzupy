@@ -127,6 +127,24 @@ class EngineTest(unittest.TestCase):
         self.engine.tick()
         self.assertLess(len(self.out.events) - before, 3)
 
+    def test_sends_missed_events_that_are_still_in_time(self):
+        for latency, stall in [(0.2, 0.12), (0.2, 0.16), (0.2, 0.24), (0.2, 0.5), (0.2, 60), (0.05, 0.5), (1.0, 0.9)]:
+            with self.subTest(latency=latency, stall=stall):
+                self.setUp()
+                self.out.latency = latency
+                self.engine.play(1, s("hh*32"))
+                self.run_for(1)
+                self.time += stall - TICK  # run_for has already moved on by one tick
+                back, before = self.time, len(self.out.events)
+                self.run_for(1)
+                cycles = [round(v["cycle"] * 32) for _, v in self.out.events]
+                self.assertEqual(cycles, sorted(set(cycles)))
+                in_time = [i for i in range(cycles[-1]) if 100 + i / 32 + latency > back + 0.001]
+                self.assertLessEqual(set(in_time), set(cycles))
+                for t, _ in self.out.events[before:]:
+                    # The usual two ticks of tolerance apply when the latency is shorter than that.
+                    self.assertGreater(t - 1000 + max(latency, 2 * TICK), back - 0.001)
+
     def test_mute_hush_nudge(self):
         self.engine.play(1, s("bd*4").nudge(0.01))
         self.run_for(0.2)
@@ -154,8 +172,11 @@ class RealTimeTest(unittest.TestCase):
         while time.perf_counter() < end:
             engine.tick()
             time.sleep(TICK)
-        start = out.events[0][0]
-        errors = sorted(t - start - i / 32 for i, (t, _) in enumerate(out.events))
+        cycles = [value["cycle"] for _, value in out.events]
+        self.assertEqual(cycles, sorted(set(cycles)))
+        # At one cycle per second, the cycle is the time an event should have. Counting the events instead
+        # would go wrong when the OS makes us wait so long that the engine skips some.
+        errors = sorted(t - cycle for (t, _), cycle in zip(out.events, cycles))
         # Leave out the odd moment when the OS made us wait. This is about constant jitter.
         spread = errors[len(errors) * 9 // 10] - errors[len(errors) // 10]
         self.assertLess(spread, 0.002)

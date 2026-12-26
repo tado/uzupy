@@ -138,9 +138,11 @@ class Engine:
             now, clock = self.clock.now(), self.clock
             end = _exact(clock.cycle_at(now + TICK))
             begin = self._position
-            if clock.time_at(float(begin)) < now - 2 * TICK:
-                # For example after sleep. Jump to the present instead of playing everything missed at once.
-                begin = _exact(clock.cycle_at(now))
+            # Events sound this much later than their time, so for that long they can still be sent.
+            latency = getattr(self.output, "latency", 0.0)
+            if clock.time_at(float(begin)) < now - max(latency, 2 * TICK):
+                # For example after sleep. Skip what is too late instead of playing everything missed at once.
+                begin = _exact(clock.cycle_at(now - latency))
             if end <= begin:
                 return
             self._position = end

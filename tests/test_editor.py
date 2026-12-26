@@ -1,9 +1,11 @@
 import json
+import os
 import tempfile
 import tomllib
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 import uzupy
 from uzupy import editor
@@ -24,6 +26,23 @@ class EditorTest(unittest.TestCase):
             with zipfile.ZipFile(editor.build_vsix(Path(directory))) as z:
                 packed = {n.removeprefix("extension/") for n in z.namelist() if n.startswith("extension/")}
         self.assertEqual(packed, {p.name for p in editor.SOURCE.iterdir()})
+
+    def test_runs_the_code_command(self):
+        """Puts a code command in place, laid out like the real one, and checks its arguments."""
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory) / "Microsoft VS Code" / "bin"
+            folder.mkdir(parents=True)
+            log = folder / "args.txt"
+            (folder / "code").write_text(f'#!/bin/sh\necho "$@" > "{log}"\n', encoding="utf-8", newline="\n")
+            (folder / "code").chmod(0o755)
+            if os.name == "nt":  # on Windows, code without an extension is for sh and code.cmd is the real one
+                (folder / "code.cmd").write_text(f'@echo %* > "{log}"\n', encoding="utf-8")
+            path = os.pathsep.join([str(folder), os.environ["PATH"]])
+            with mock.patch.dict(os.environ, PATH=path), mock.patch("builtins.print"):
+                editor.install_vscode()
+            args = log.read_text(encoding="utf-8")
+        self.assertIn("--install-extension", args)
+        self.assertIn(f"uzupy-{uzupy.__version__}.vsix", args)
 
 
 if __name__ == "__main__":

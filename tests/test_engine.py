@@ -15,7 +15,7 @@ from uzupy.outputs.superdirt import SuperDirt
 
 
 def decode(data):
-    """OSC の束を (Unix 時刻, [(アドレス, 値の辞書)]) に戻す。"""
+    """Turns an OSC bundle back into (Unix time, [(address, dict of values)])."""
 
     def string(i):
         end = data.index(b"\0", i)
@@ -144,6 +144,23 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(len(self.out.events), count)
 
 
+class RealTimeTest(unittest.TestCase):
+    def test_rhythm_is_even(self):
+        """With the real clock, the times sent are evenly spaced."""
+        out = FakeOutput()
+        engine = Engine(out, Clock(1.0))
+        engine.play(1, s("hh*32"))
+        end = time.perf_counter() + 2
+        while time.perf_counter() < end:
+            engine.tick()
+            time.sleep(TICK)
+        start = out.events[0][0]
+        errors = sorted(t - start - i / 32 for i, (t, _) in enumerate(out.events))
+        # Leave out the odd moment when the OS made us wait. This is about constant jitter.
+        spread = errors[len(errors) * 9 // 10] - errors[len(errors) // 10]
+        self.assertLess(spread, 0.002)
+
+
 class SuperDirtTest(unittest.TestCase):
     def setUp(self):
         self.server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -177,6 +194,19 @@ class SuperDirtTest(unittest.TestCase):
     def test_not_running(self):
         self.assertFalse(self.output.is_running(0.05))
 
+    def test_keeps_sending_while_superdirt_is_down(self):
+        self.server.close()
+        for _ in range(20):
+            self.output.send([(time.time(), {"s": "bd"})])
+            time.sleep(0.005)
+        self.assertFalse(self.output.is_running(0.05))
+        again = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.addCleanup(again.close)
+        again.bind(("127.0.0.1", self.port))
+        again.settimeout(5)
+        self.output.send([(time.time(), {"s": "cp"})])
+        self.assertEqual(decode(again.recv(65536))[1][0][1]["s"], "cp")
+
     def test_running(self):
         def answer():
             data, sender = self.server.recvfrom(1024)
@@ -190,18 +220,22 @@ class SuperDirtTest(unittest.TestCase):
     def test_only_the_current_output_is_reported(self):
         reports = queue.Queue()
         engine = Engine(FakeOutput(), report=reports.put)
-        engine._thread = threading.current_thread()  # 動作中とみなす
-        for port in (1, 2):
+        engine._thread = threading.current_thread()  # pretend it is running
+        # A closed port fails at once on some systems, so use sockets that never answer.
+        silent = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        silent.bind(("127.0.0.1", 0))
+        self.addCleanup(silent.close)
+        for port in (self.port, silent.getsockname()[1]):
             output = SuperDirt(port=port)
             self.addCleanup(output._socket.close)
             engine.connect(output)
-        self.assertIn(":2)", reports.get(timeout=3))
+        self.assertIn(f":{port})", reports.get(timeout=3))
         time.sleep(0.1)
         self.assertTrue(reports.empty())
 
 
 class LiveTest(unittest.TestCase):
-    """エディターと同じ方法で別プロセスに送る。音は偽の SuperDirt が受け取る。"""
+    """Talks to a separate process the way an editor does. A fake SuperDirt receives the sound."""
 
     def test_blocks(self):
         server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -209,7 +243,7 @@ class LiveTest(unittest.TestCase):
         server.settimeout(5)
         self.addCleanup(server.close)
         process = subprocess.Popen(
-            [sys.executable, "-m", "uzupy", "--stdio"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
+            [sys.executable, "-m", "uzupy", "--stdio"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8"
         )
         self.addCleanup(process.stdout.close)
         self.addCleanup(process.wait)
@@ -218,7 +252,7 @@ class LiveTest(unittest.TestCase):
 
         def receive():
             while (data := server.recv(65536)).startswith(b"/dirt/hello"):
-                pass  # 接続確認
+                pass  # connection check
             return decode(data)
 
         def run(code, line=1):
@@ -240,17 +274,17 @@ class LiveTest(unittest.TestCase):
         self.assertEqual((reply["ok"], reply["line"]), (False, 11))
         reply = run('d1 << (\n    s("cp*8")\n    .note("0 [3")\n)', line=20)
         self.assertEqual((reply["ok"], reply["line"]), (False, 22))
-        self.assertIn("「]」が必要です", reply["error"])
+        self.assertIn("expected ']'", reply["error"])
         self.assertIn("NameError", run("d1 << foo")["error"])
-        self.assertIn("音の指定がありません", run("d1 << mini('0 1')")["error"])
-        while True:  # 間違いの後も、前のパターンが鳴り続ける
+        self.assertIn("no sound specified", run("d1 << mini('0 1')")["error"])
+        while True:  # the previous pattern keeps playing after a mistake
             at, messages = receive()
             self.assertEqual(messages[0][1]["s"], "bd")
             if at > time.time() + 0.1:
                 break
 
-        self.assertTrue(run("kick = s('bd:3')\nprint('こんにちは')\nkick")["ok"])
-        self.assertIn("こんにちは", logs)
+        self.assertTrue(run("kick = s('bd:3')\nprint('Grüße ♪')\nkick")["ok"])
+        self.assertIn("Grüße ♪", logs)
         self.assertIn("(0>1) | s: 'bd', n: 3", logs)
         self.assertTrue(run("    d2 << kick")["ok"])
         self.assertTrue(run("hush()")["ok"])

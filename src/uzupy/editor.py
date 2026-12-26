@@ -1,4 +1,4 @@
-"""同梱している VS Code 拡張を組み立てて入れる。"""
+"""Builds and installs the bundled VS Code extension."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ _MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
 
 
 def build_vsix(directory: Path) -> Path:
-    """拡張を directory/uzupy-<version>.vsix にまとめる。"""
+    """Packs the extension into directory/uzupy-<version>.vsix."""
     p = json.loads((SOURCE / "package.json").read_text(encoding="utf-8"))
     manifest = _MANIFEST.format(
         name=quoteattr(p["name"]),
@@ -62,7 +62,7 @@ def build_vsix(directory: Path) -> Path:
 
 
 def find_code() -> str | None:
-    """VS Code の code コマンド。PATH に無ければ Mac の標準の場所も見る。"""
+    """VS Code's code command. If it is not on the PATH, also looks in the usual places on a Mac."""
     if found := shutil.which("code"):
         return found
     inside = "Visual Studio Code.app/Contents/Resources/app/bin/code"
@@ -77,12 +77,12 @@ def install_vscode() -> None:
     if command is None:
         target = build_vsix(Path.cwd())
         sys.exit(
-            f"VS Code の code コマンドが見つかりません。{target} を作りました。\n"
-            "VS Code の拡張機能ビューの「…」→「VSIX からのインストール」で選んでください。"
+            f"Could not find VS Code's code command. Created {target}.\n"
+            "In VS Code, open the Extensions view, choose ... > Install from VSIX, and select it."
         )
     with tempfile.TemporaryDirectory() as directory:
         target = build_vsix(Path(directory))
         done = subprocess.run([command, "--install-extension", str(target), "--force"])
     if done.returncode:
         sys.exit(done.returncode)
-    print("Python のファイルに from uzupy import * と書き、Control+Enter で実行できます。")
+    print("Write from uzupy import * in a Python file, then press Control+Enter to run a block.")

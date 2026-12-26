@@ -1,8 +1,8 @@
-"""時間・イベント・パターン。
+"""Time, events and patterns.
 
-パターンは「時間範囲 (begin, end) を渡すとイベントの一覧を返す関数」。
-時間はサイクル単位の Fraction なので、何サイクル進んでも誤差がたまらない。
-振る舞いは Tidal 1.10 に合わせている（tests/golden で照合）。
+A pattern is a function that takes a time span (begin, end) and returns a list of events.
+Time is a Fraction counted in cycles, so errors never build up however long it plays.
+The behaviour follows Tidal 1.10 (checked in tests/golden).
 """
 
 from __future__ import annotations
@@ -16,16 +16,16 @@ Span = tuple[Fraction, Fraction]
 
 
 def to_time(x: Any) -> Fraction:
-    """数値を時間にする。1/3 や 0.1 のような float も、意図どおりの分数に直す。"""
+    """Converts a number to a time. Floats such as 1/3 and 0.1 become the fraction you meant."""
     if isinstance(x, float):
         return Fraction(x).limit_denominator(1_000_000)
     if isinstance(x, (int, Fraction)):
         return Fraction(x)
-    raise TypeError(f"時間には数値が必要です: {x!r}")
+    raise TypeError(f"a time must be a number: {x!r}")
 
 
 def sect(a: Span, b: Span) -> Span | None:
-    """2 つの時間範囲の重なり。端が触れているだけなら None。"""
+    """The overlap of two time spans, or None if they only touch at the edges."""
     lo, hi = max(a[0], b[0]), min(a[1], b[1])
     if lo > hi:
         return None
@@ -35,10 +35,10 @@ def sect(a: Span, b: Span) -> Span | None:
 
 
 class Hap:
-    """1 つのイベント。
+    """A single event.
 
-    whole は本来の長さ、part は問い合わせた範囲に入った部分。
-    sine のような連続信号では whole が None になる。
+    whole is its full length, part is the piece that falls inside the query.
+    For continuous signals such as sine, whole is None.
     """
 
     __slots__ = ("whole", "part", "value")
@@ -51,7 +51,7 @@ class Hap:
         return self.whole or self.part
 
     def has_onset(self) -> bool:
-        """イベントの始まりを含むか。音を鳴らすのは始まりを含むときだけ。"""
+        """Whether this includes the start of the event. Only then does it make a sound."""
         return self.whole is not None and self.whole[0] == self.part[0]
 
     def __repr__(self) -> str:
@@ -73,24 +73,24 @@ class Pattern:
         self.query = query
 
     def __call__(self, begin: Any, end: Any) -> list[Hap]:
-        """begin から end までのイベントを返す（確認用）。"""
+        """Returns the events from begin to end (for inspection)."""
         return self.query(to_time(begin), to_time(end))
 
     def __repr__(self) -> str:
         haps = sorted(self(0, 1), key=lambda h: h.part)
-        return "\n".join(map(repr, haps)) or "(最初のサイクルにイベントはありません)"
+        return "\n".join(map(repr, haps)) or "(no events in the first cycle)"
 
-    # ── 値と時間の基本操作 ──────────────────────────────
+    # ── Basic operations on values and time ───────────
 
     def fmap(self, f: Callable[[Any], Any]) -> Pattern:
-        """すべての値に f を適用する。"""
+        """Applies f to every value."""
         return Pattern(lambda b, e: [Hap(h.whole, h.part, f(h.value)) for h in self.query(b, e)])
 
     def filter_values(self, test: Callable[[Any], bool]) -> Pattern:
         return Pattern(lambda b, e: [h for h in self.query(b, e) if test(h.value)])
 
     def _split(self) -> Pattern:
-        """問い合わせをサイクルの境目で分ける。"""
+        """Splits queries at cycle boundaries."""
 
         def q(b, e):
             if floor(b) == floor(e) or e == floor(b) + 1:
@@ -131,10 +131,10 @@ class Pattern:
         t = to_time(t)
         return self._time(lambda x: x + t, lambda x: x - t)
 
-    # ── パターンのパターンをまとめる ──────────────────────
+    # ── Flattening patterns of patterns ───────────────
 
     def inner_bind(self, f: Callable[[Any], Pattern]) -> Pattern:
-        """長さは内側のパターンから取る。引数をパターンにするときに使う。"""
+        """Takes the lengths from the inner pattern. Used for patterned arguments."""
 
         def q(b, e):
             out = []
@@ -147,7 +147,7 @@ class Pattern:
         return Pattern(q)
 
     def both_bind(self, f: Callable[[Any], Pattern]) -> Pattern:
-        """長さは外側と内側の重なりから取る。"""
+        """Takes the lengths from the overlap of the outer and inner patterns."""
 
         def q(b, e):
             out = []
@@ -162,10 +162,10 @@ class Pattern:
 
         return Pattern(q)
 
-    # ── 2 つのパターンを組み合わせる ───────────────────────
+    # ── Combining two patterns ────────────────────────
 
     def combine(self, other: Any, f: Callable[[Any, Any], Any], how: str = "left") -> Pattern:
-        """how はリズムをどちらから取るか: left (|+), right (+|), both (|+|)。"""
+        """how says where the rhythm comes from: left (|+), right (+|) or both (|+|)."""
         other = reify(other)
         if how == "left":
 
@@ -194,26 +194,26 @@ class Pattern:
                 return out
 
             return Pattern(q)
-        raise ValueError(f"how は left, right, both のどれかです: {how!r}")
+        raise ValueError(f"how must be left, right or both: {how!r}")
 
     def set(self, other: Any, how: str = "left") -> Pattern:
-        """Tidal の #。同じ名前の値は右側で上書きする。"""
+        """Tidal's #. Values with the same name are replaced by the right-hand side."""
         return self.combine(other, _union(lambda a, b: b), how)
 
     def add(self, other: Any, how: str = "left") -> Pattern:
-        """Tidal の |+（how="both" で |+|）。"""
+        """Tidal's |+ (|+| with how="both")."""
         return self.combine(other, _union(lambda a, b: a + b), how)
 
     def sub(self, other: Any, how: str = "left") -> Pattern:
-        """Tidal の |-。"""
+        """Tidal's |-."""
         return self.combine(other, _union(lambda a, b: a - b), how)
 
     def mul(self, other: Any, how: str = "left") -> Pattern:
-        """Tidal の |*。"""
+        """Tidal's |*."""
         return self.combine(other, _union(lambda a, b: a * b), how)
 
     def div(self, other: Any, how: str = "left") -> Pattern:
-        """Tidal の |/。"""
+        """Tidal's |/."""
         return self.combine(other, _union(lambda a, b: a / b), how)
 
     __add__, __sub__, __mul__, __truediv__ = add, sub, mul, div
@@ -224,26 +224,26 @@ class Pattern:
     def __rmul__(self, other: Any) -> Pattern:
         return reify(other).mul(self)
 
-    # ── 変形関数 ────────────────────────────────────
+    # ── Transforms ────────────────────────────────────
 
     def fast(self, n: Any) -> Pattern:
-        """n 倍速くする。"""
+        """Speeds the pattern up n times."""
         return _with_arg(n, self._fast)
 
     def slow(self, n: Any) -> Pattern:
-        """n 倍遅くする。"""
+        """Slows the pattern down n times."""
         return _with_arg(n, lambda x: self._fast(1 / to_time(x)) if x else silence)
 
     def early(self, t: Any) -> Pattern:
-        """t サイクル早める。Tidal の <~。"""
+        """Shifts the pattern t cycles earlier. Tidal's <~."""
         return _with_arg(t, self._early)
 
     def late(self, t: Any) -> Pattern:
-        """t サイクル遅らせる。Tidal の ~>。"""
+        """Shifts the pattern t cycles later. Tidal's ~>."""
         return _with_arg(t, lambda x: self._early(-to_time(x)))
 
     def rev(self) -> Pattern:
-        """サイクルごとに逆順にする。"""
+        """Reverses each cycle."""
 
         def q(b, e):
             c = 2 * floor(b) + 1
@@ -259,7 +259,7 @@ class Pattern:
         return Pattern(q)._split()
 
     def every(self, n: Any, f: Any) -> Pattern:
-        """n サイクルに 1 回だけ f を適用する。"""
+        """Applies f once every n cycles."""
         changed = as_transform(f)(self)
 
         def each(k):
@@ -270,15 +270,18 @@ class Pattern:
         return _with_arg(n, each)
 
     def off(self, t: Any, f: Any) -> Pattern:
-        """t サイクル遅らせて f を適用したものを重ねる。"""
+        """Layers a copy shifted t cycles later with f applied."""
         return stack(self, as_transform(f)(self.late(t)))
 
     def superimpose(self, f: Any) -> Pattern:
-        """f を適用したものを重ねる。"""
+        """Layers a copy with f applied."""
         return stack(self, as_transform(f)(self))
 
     def jux(self, f: Any) -> Pattern:
-        """元の音を左、f を適用した音を右から鳴らす。pan があれば、右だけ 1 ずらす。"""
+        """Plays the original on the left and a copy with f applied on the right.
+
+        If pan is already set, only the right side is moved, by 1.
+        """
 
         def panned(offset):
             return self.fmap(lambda v: {**v, "pan": v["pan"] + offset if "pan" in v else offset})
@@ -286,16 +289,16 @@ class Pattern:
         return stack(panned(0.0), as_transform(f)(panned(1.0)))
 
     def degrade_by(self, amount: Any) -> Pattern:
-        """amount の割合でイベントをランダムに抜く。"""
+        """Randomly drops events. amount is the proportion to drop."""
         return _with_arg(amount, lambda x: self._keep_random(lambda r: r >= x))
 
     def sometimes_by(self, amount: Any, f: Any) -> Pattern:
-        """amount の割合のイベントにだけ f を適用する。"""
+        """Applies f to a random selection of events. amount is the proportion."""
         chosen = _with_arg(amount, lambda x: self._keep_random(lambda r: r < x))
         return stack(self.degrade_by(amount), as_transform(f)(chosen))
 
     def sometimes(self, f: Any) -> Pattern:
-        """半分のイベントにだけ f を適用する。"""
+        """Applies f to a random half of the events."""
         return self.sometimes_by(0.5, f)
 
     def _keep_random(self, test: Callable[[float], bool], seed: int = 0) -> Pattern:
@@ -308,27 +311,27 @@ class Pattern:
             .fmap(lambda vr: vr[0])
         )
 
-    # ── 連続信号向け ─────────────────────────────────
+    # ── For continuous signals ────────────────────────
 
     def range(self, lo: Any, hi: Any) -> Pattern:
-        """0〜1 の値を lo〜hi に広げる。"""
+        """Scales values from 0..1 to lo..hi."""
         bounds = reify(lo).combine(hi, lambda a, b: (a, b), "both")
         return self.combine(bounds, lambda v, r: r[0] + v * (r[1] - r[0]))
 
     def segment(self, n: Any) -> Pattern:
-        """1 サイクルを n 個に区切って値を取り出す。"""
+        """Samples the pattern n times per cycle."""
         return pure(None).fast(n).combine(self, lambda _, v: v)
 
 
 def _with_arg(arg: Any, f: Callable[[Any], Pattern]) -> Pattern:
-    """引数が数値ならそのまま、文字列やパターンなら時間とともに変わる引数として使う。"""
+    """Uses a number as it is, and a string or pattern as an argument that changes over time."""
     if isinstance(arg, (int, float, Fraction)):
         return f(arg)
     return reify(arg).inner_bind(f)
 
 
 def _union(op: Callable[[Any, Any], Any]) -> Callable[[Any, Any], Any]:
-    """コントロール同士は名前ごとに、数値同士は直接 op を適用する。"""
+    """Applies op name by name for controls, and directly for numbers."""
 
     def f(a, b):
         da, db = isinstance(a, dict), isinstance(b, dict)
@@ -336,8 +339,8 @@ def _union(op: Callable[[Any, Any], Any]) -> Callable[[Any, Any], Any]:
             return {**a, **{k: op(a[k], v) if k in a else v for k, v in b.items()}}
         if da or db:
             raise TypeError(
-                f"{a!r} と {b!r} は組み合わせられません。"
-                "note(...) や gain(...) のように名前を付けてください"
+                f"cannot combine {a!r} and {b!r}. "
+                "Name the value, as in note(...) or gain(...)"
             )
         return op(a, b)
 
@@ -345,19 +348,22 @@ def _union(op: Callable[[Any, Any], Any]) -> Callable[[Any, Any], Any]:
 
 
 def as_transform(f: Any) -> Callable[[Pattern], Pattern]:
-    """every や jux に渡された f を関数にする。room(0.9) のようなパターンは # room 0.9 と同じ。"""
+    """Turns the f given to every, jux and so on into a function.
+
+    A pattern such as room(0.9) means the same as # room 0.9.
+    """
     if isinstance(f, Pattern):
         return lambda p: p.set(f)
     if callable(f):
         return f
-    raise TypeError(f"rev や fast(2) のような変形が必要です: {f!r}")
+    raise TypeError(f"expected a transform such as rev or fast(2): {f!r}")
 
 
 silence = Pattern(lambda b, e: [])
 
 
 def pure(value: Any) -> Pattern:
-    """1 サイクルに 1 回、value を返す。"""
+    """Gives value once per cycle."""
 
     def q(b, e):
         c = floor(b)
@@ -367,7 +373,7 @@ def pure(value: Any) -> Pattern:
 
 
 def reify(x: Any) -> Pattern:
-    """文字列はミニ記法として、そのほかの値は 1 サイクル 1 個のパターンとして扱う。"""
+    """Reads strings as mini-notation and turns any other value into one event per cycle."""
     if isinstance(x, Pattern):
         return x
     if isinstance(x, str):
@@ -378,13 +384,13 @@ def reify(x: Any) -> Pattern:
 
 
 def stack(*pats: Any) -> Pattern:
-    """同時に鳴らす。"""
+    """Plays the patterns at the same time."""
     ps = [reify(p) for p in pats]
     return Pattern(lambda b, e: [h for p in ps for h in p.query(b, e)])
 
 
 def cat(*pats: Any) -> Pattern:
-    """1 サイクルずつ順番に鳴らす。"""
+    """Plays the patterns one after another, one cycle each."""
     ps = [reify(p) for p in pats]
     n = len(ps)
     if n == 0:
@@ -400,7 +406,7 @@ def cat(*pats: Any) -> Pattern:
 
 
 def timecat(*parts: tuple[Any, Any]) -> Pattern:
-    """(長さの比, パターン) を 1 サイクルに並べる。"""
+    """Lays out (relative length, pattern) pairs over one cycle."""
     pairs = [(to_time(w), reify(p)) for w, p in parts if w > 0]
     if not pairs:
         return silence
@@ -428,12 +434,12 @@ def timecat(*parts: tuple[Any, Any]) -> Pattern:
 
 
 def seq(*pats: Any) -> Pattern:
-    """1 サイクルに等間隔で並べる。"""
+    """Lays out the patterns evenly over one cycle."""
     return timecat(*((1, p) for p in pats))
 
 
 def bjorklund(k: int, n: int) -> list[bool]:
-    """n 個のうち k 個をなるべく均等に置く。k が負なら反転する。"""
+    """Spreads k hits as evenly as possible over n steps. A negative k inverts the result."""
     if n <= 0:
         return []
     if k < 0:
@@ -449,7 +455,7 @@ def bjorklund(k: int, n: int) -> list[bool]:
 
 
 def euclid(pat: Pattern, k: Any, n: Any, rotation: Any = 0) -> Pattern:
-    """ユークリッドリズム。ミニ記法の bd(3,8,2) と同じ。"""
+    """Euclidean rhythm, the same as bd(3,8,2) in the mini-notation."""
 
     def one(k, n, r):
         if n <= 0:

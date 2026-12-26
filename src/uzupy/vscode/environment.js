@@ -1,4 +1,4 @@
-// uzupy の実行ファイルを用意する。Python は探さず、環境づくりはすべて uv に任せる。
+// Provides the uzupy executable. Never looks for Python: uv takes care of the whole environment.
 const { execFile, spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -7,12 +7,12 @@ const readline = require('readline');
 
 const WINDOWS = process.platform === 'win32';
 const EXE = WINDOWS ? '.exe' : '';
-// インストール元は package.json の repository だけに書く。
+// The install source is written only once, as the repository in package.json.
 const SOURCE = `git+${require('./package.json').repository.url}`;
 
 /**
- * ファイルのある場所から上へたどり、uzupy を使う uv プロジェクトを探す。
- * uv と同じく最も近い pyproject.toml だけを見る。無関係なプロジェクトなら null。
+ * Looks upwards from the file for a uv project that uses uzupy.
+ * Like uv, only considers the nearest pyproject.toml. Returns null for unrelated projects.
  */
 function findProject(directory) {
   for (let dir = directory; ; dir = path.dirname(dir)) {
@@ -26,7 +26,7 @@ function projectScript(project) {
   return path.join(project, '.venv', WINDOWS ? 'Scripts' : 'bin', 'uzupy' + EXE);
 }
 
-/** Dock から起動した VS Code は PATH が短いことがあるので、uv の標準の場所も見る。 */
+/** VS Code started from the Dock may have a short PATH, so the usual places for uv are checked too. */
 function findUv(configured, env = process.env, home = os.homedir()) {
   if (configured) return configured;
   const places = [
@@ -37,7 +37,7 @@ function findUv(configured, env = process.env, home = os.homedir()) {
   return places.filter(Boolean).map((p) => path.join(p, 'uv' + EXE)).find((p) => fs.existsSync(p)) ?? null;
 }
 
-/** uv を実行し、途中の表示を onLog に渡す。失敗したら最後の行を理由にする。 */
+/** Runs uv and passes its output to onLog. On failure, the last line becomes the reason. */
 function runUv(uv, args, onLog) {
   return new Promise((resolve, reject) => {
     const child = spawn(uv, args, { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -49,11 +49,11 @@ function runUv(uv, args, onLog) {
       });
     }
     child.once('error', reject);
-    child.once('close', (status) => (status === 0 ? resolve() : reject(new Error(last || `uv が ${status} で終了しました`))));
+    child.once('close', (status) => (status === 0 ? resolve() : reject(new Error(last || `uv exited with ${status}`))));
   });
 }
 
-/** uv tool install で入れた uzupy。無ければ null。 */
+/** The uzupy installed with uv tool install, or null. */
 function findTool(uv) {
   return new Promise((resolve) => {
     execFile(uv, ['tool', 'dir', '--bin'], (error, stdout) => {

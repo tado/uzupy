@@ -1,7 +1,7 @@
 {
   "name": "uzupy",
   "displayName": "uzupy",
-  "description": "uzupy のコードをブロックごとに実行する",
+  "description": "Run uzupy live coding blocks with Control+Enter",
   "version": "0.2.0",
   "publisher": "tadokoro",
   "license": "GPL-3.0-or-later",
@@ -22,24 +22,24 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": false,
-      "description": "Python のコードを実行するため"
+      "description": "The extension runs Python code."
     }
   },
   "contributes": {
     "commands": [
       {
         "command": "uzupy.evalBlock",
-        "title": "ブロックを実行",
+        "title": "Run Block",
         "category": "uzupy"
       },
       {
         "command": "uzupy.hush",
-        "title": "すべて止める (hush)",
+        "title": "Stop All Sound (hush)",
         "category": "uzupy"
       },
       {
         "command": "uzupy.restart",
-        "title": "再起動",
+        "title": "Restart",
         "category": "uzupy"
       }
     ],
@@ -62,7 +62,7 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "markdownDescription": "[uv](https://docs.astral.sh/uv/) の場所。空なら自動で探します。Python と uzupy の用意は uv が行います。"
+          "markdownDescription": "Path to the [uv](https://docs.astral.sh/uv/) executable. Leave empty to find it automatically. uv provides both Python and uzupy."
         }
       }
     }

@@ -1,4 +1,4 @@
-"""uzupy: TidalCycles / Strudel 風のライブコーディングを Python で。"""
+"""uzupy: live coding in Python, in the style of TidalCycles and Strudel."""
 
 from . import controls as _controls
 from . import engine as _engine_module

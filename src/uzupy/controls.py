@@ -1,6 +1,6 @@
-"""音のパラメーター。room(0.5) は単独でも、s("bd").room(0.5) のようにつなげても使える。
+"""Sound parameters. Use them on their own, room(0.5), or chained, s("bd").room(0.5).
 
-ここに無いものは .ctrl(name=value) で送れる（Tidal の pF "name" と同じ）。
+Anything missing here can be sent with .ctrl(name=value), like Tidal's pF "name".
 """
 
 from __future__ import annotations
@@ -28,12 +28,12 @@ def _control(name: str, kind: str = "number") -> Callable[[Any], Pattern]:
         return _reify(value, kind).fmap(lambda v: {name: v})
 
     control.__name__ = control.__qualname__ = name
-    control.__doc__ = f"コントロール {name}"
+    control.__doc__ = f"The {name} control."
     return control
 
 
 def _split_name(word: Any) -> dict:
-    """bd:3 は s が bd、n が 3。"""
+    """bd:3 means s is bd and n is 3."""
     if isinstance(word, dict):
         return word
     name, colon, number = str(word).partition(":")
@@ -42,24 +42,24 @@ def _split_name(word: Any) -> dict:
     try:
         return {"s": name, "n": as_number(number)}
     except ValueError:
-        raise ValueError(f"「:」の後には数値が必要です: {word}") from None
+        raise ValueError(f"expected a number after ':': {word}") from None
 
 
 def s(value: Any) -> Pattern:
-    """サンプルかシンセの名前。"bd:3" で番号も指定できる。"""
+    """The name of a sample or synth. "bd:3" also picks the sample number."""
     return _reify(value, "word").fmap(_split_name)
 
 
 KINDS["s"] = "word"
 
-# 音の高さと選択
+# Pitch and selection
 n = _control("n", "note")
 note = _control("note", "note")
 octave = _control("octave", "int")
 detune = _control("detune")
 voice = _control("voice")
 accelerate = _control("accelerate")
-# 音量と長さ
+# Level and length
 gain = _control("gain")
 overgain = _control("overgain")
 amp = _control("amp")
@@ -70,14 +70,14 @@ decay = _control("decay")
 release = _control("release")
 sustain = _control("sustain")
 legato = _control("legato")
-# サンプルの再生
+# Sample playback
 speed = _control("speed")
 unit = _control("unit", "word")
 begin = _control("begin")
 end = _control("end")
 loop = _control("loop")
 cut = _control("cut", "int")
-# フィルター
+# Filters
 cutoff = _control("cutoff")
 resonance = _control("resonance")
 hcutoff = _control("hcutoff")
@@ -86,13 +86,13 @@ bandf = _control("bandf")
 bandq = _control("bandq")
 djf = _control("djf")
 vowel = _control("vowel", "word")
-# 歪みなど
+# Distortion and the like
 shape = _control("shape")
 distort = _control("distort")
 crush = _control("crush")
 coarse = _control("coarse")
 squiz = _control("squiz")
-# オービットごとに共有されるエフェクト
+# Effects shared by everything on the same orbit
 room = _control("room")
 size = _control("size")
 dry = _control("dry")
@@ -103,7 +103,7 @@ lock = _control("lock")
 leslie = _control("leslie")
 lrate = _control("lrate")
 lsize = _control("lsize")
-# 送り先とタイミング
+# Routing and timing
 orbit = _control("orbit", "int")
 channel = _control("channel", "int")
 nudge = _control("nudge")
@@ -135,9 +135,9 @@ sz = size
 
 
 def ctrl(**values: Any) -> Pattern:
-    """名前を自由に指定する。ctrl(room=0.5, myparam="0 1")"""
+    """Sets controls of any name: ctrl(room=0.5, myparam="0 1")"""
     if not values:
-        raise TypeError("ctrl(room=0.5) のように名前を付けて指定してください")
+        raise TypeError("name the values, as in ctrl(room=0.5)")
     pats = [_named(name)(value) for name, value in values.items()]
     out = pats[0]
     for p in pats[1:]:
@@ -161,7 +161,7 @@ def _named(name: str) -> Callable[[Any], Pattern]:
 
 
 def _ctrl_method(self: Pattern, **values: Any) -> Pattern:
-    """複数のパラメーターや、自作シンセ独自のパラメーターを指定する。"""
+    """Sets several parameters at once, or parameters specific to your own synths."""
     for name, value in values.items():
         self = self.set(_named(name)(value))
     return self

@@ -1,4 +1,4 @@
-"""SuperDirt に /dirt/play を送る。Tidal と同じ形式。"""
+"""Sends /dirt/play to SuperDirt in the same format as Tidal."""
 
 from __future__ import annotations
 
@@ -7,9 +7,9 @@ from typing import Any
 
 from . import osc
 
-# 整数で送るもの。Tidal と同じ。ほかの数値はすべて小数で送る。
+# Sent as integers, as Tidal does. All other numbers are sent as floats.
 _INTEGERS = {"cut", "channel", "orbit", "octave"}
-# macOS の UDP は 1 回に 9216 バイトまで。
+# macOS limits a UDP packet to 9216 bytes.
 _MAX_BYTES = 8000
 
 
@@ -19,10 +19,10 @@ class SuperDirt:
         self._socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
     def send(self, events: list[tuple[float, dict[str, Any]]]) -> None:
-        """(鳴らす時刻, 値) の一覧を送る。
+        """Sends a list of (time to sound, values).
 
-        同じ時刻のものは 1 つの束にまとめる。1 件ずつ送ると、別の計算で Python が
-        忙しいときに遅れが積み重なるため。
+        Events at the same time go into one bundle. Sent one by one, the delays would add up
+        while Python is busy with something else.
         """
         by_time: dict[float, list[bytes]] = {}
         for time, value in events:
@@ -42,7 +42,7 @@ class SuperDirt:
         self._socket.sendto(osc.bundle(time + self.latency, messages), self.address)
 
     def is_running(self, timeout: float = 1.0) -> bool:
-        """SuperDirt が返事をするか確かめる。"""
+        """Checks whether SuperDirt replies."""
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             sock.settimeout(timeout)
             try:

@@ -1,5 +1,5 @@
-# ブロックの中にカーソルを置いて Control+Enter で実行する。
-# 止めるときは Control+Option+H か、最後の hush() を実行する。
+# Put the cursor inside a block and press Control+Enter to run it.
+# To stop, press Control+Alt+H (Control+Option+H on a Mac) or run hush() at the end.
 from uzupy import *
 
 setcps(125 / 60 / 4)

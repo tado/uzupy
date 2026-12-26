@@ -1,9 +1,9 @@
-"""エディターからコードを受け取って実行する。
+"""Receives code from an editor and runs it.
 
-標準入力から 1 行に 1 つ JSON を受け取り、標準出力に 1 行に 1 つ JSON を返す。
+Reads one JSON message per line from standard input and writes one per line to standard output.
 
-    受信 {"id": 1, "code": "d1 << s(\\"bd\\")", "line": 3, "file": "song.py"}
-    送信 {"type": "result", "id": 1, "ok": true}
+    in   {"id": 1, "code": "d1 << s(\\"bd\\")", "line": 3, "file": "song.py"}
+    out  {"type": "result", "id": 1, "ok": true}
          {"type": "result", "id": 1, "ok": false, "line": 3, "error": "..."}
          {"type": "log", "text": "..."}
 """
@@ -23,7 +23,7 @@ import uzupy
 
 
 class _Log(io.TextIOBase):
-    """print の出力を log メッセージにして送る。"""
+    """Sends printed text as log messages."""
 
     def __init__(self, send):
         self._send, self._rest = send, ""
@@ -44,20 +44,20 @@ class _Log(io.TextIOBase):
 
 
 class Session:
-    """1 つの名前空間でブロックを順に実行する。uzupy の名前は最初から使える。"""
+    """Runs blocks one after another in one namespace. The uzupy names are there from the start."""
 
     def __init__(self) -> None:
         self.names: dict[str, Any] = {"__name__": "__uzupy__"}
         self.names.update((k, getattr(uzupy, k)) for k in uzupy.__all__)
 
     def run(self, code: str, line: int = 1, file: str = "<uzupy>") -> dict[str, Any]:
-        """まず構文を確かめ、正しいときだけ実行する。失敗しても演奏は止まらない。"""
+        """Checks the syntax first and runs only valid code. The music keeps going on failure."""
         try:
             tree = ast.parse("\n" * (line - 1) + textwrap.dedent(code), file)
-            # "single" は REPL と同じで、最後に残った値を表示する。
+            # As in the REPL, "single" prints the value of a bare expression.
             compiled = compile(ast.Interactive(tree.body), file, "single")
         except SyntaxError as e:
-            return {"ok": False, "line": e.lineno or line, "error": f"構文エラー: {e.msg}"}
+            return {"ok": False, "line": e.lineno or line, "error": f"syntax error: {e.msg}"}
         try:
             exec(compiled, self.names)
         except (Exception, KeyboardInterrupt, SystemExit) as e:
@@ -72,7 +72,7 @@ def _line_in(error: BaseException, file: str) -> int | None:
 
 def _describe(error: BaseException) -> str:
     if isinstance(error, KeyboardInterrupt):
-        return "中断しました"
+        return "interrupted"
     if isinstance(error, uzupy.MiniError):
         return str(error)
     return f"{type(error).__name__}: {error}"
@@ -95,7 +95,7 @@ def serve(source: TextIO, sink: TextIO) -> None:
 
 
 def main() -> None:
-    # 実行したコードの print や入力待ちが通信と混ざらないように、元の入出力を確保しておく。
+    # Keep the original streams to ourselves, so that print and input in user code cannot disturb the protocol.
     source = io.TextIOWrapper(sys.stdin.buffer, encoding="utf-8")
     sink = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", write_through=True)
     sys.stdin = io.StringIO()

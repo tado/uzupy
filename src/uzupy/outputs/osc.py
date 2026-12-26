@@ -1,11 +1,11 @@
-"""OSC メッセージの組み立て。必要な型だけの小さな実装。"""
+"""Builds OSC messages. A small implementation with only the types needed here."""
 
 from __future__ import annotations
 
 import struct
 from collections.abc import Iterable
 
-_NTP_EPOCH = 2_208_988_800  # 1900 年から 1970 年までの秒数
+_NTP_EPOCH = 2_208_988_800  # seconds from 1900 to 1970
 
 
 def _string(text: str) -> bytes:
@@ -26,7 +26,7 @@ def message(address: str, args: Iterable[str | int | float] = ()) -> bytes:
 
 
 def bundle(time: float, messages: Iterable[bytes]) -> bytes:
-    """time は time.time() と同じ Unix 時刻。"""
+    """time is a Unix time, like time.time()."""
     seconds = int(time)
     fraction = min(int((time - seconds) * 2**32), 2**32 - 1)
     head = b"#bundle\0" + struct.pack(">II", seconds + _NTP_EPOCH, fraction)

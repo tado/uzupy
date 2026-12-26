@@ -57,6 +57,7 @@ slow = _pending("slow")
 early = _pending("early")
 late = _pending("late")
 every = _pending("every")
+iter = _pending("iter")
 off = _pending("off")
 superimpose = _pending("superimpose")
 jux = _pending("jux")
@@ -70,6 +71,6 @@ mul = _pending("mul")
 div = _pending("div")
 
 __all__ = [
-    "add", "arp", "degrade_by", "div", "early", "every", "fast", "jux", "late", "mul", "off",
+    "add", "arp", "degrade_by", "div", "early", "every", "fast", "iter", "jux", "late", "mul", "off",
     "rev", "slow", "sometimes", "sometimes_by", "sub", "superimpose",
 ]

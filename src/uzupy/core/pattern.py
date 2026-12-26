@@ -269,6 +269,13 @@ class Pattern:
 
         return _with_arg(n, each)
 
+    def iter(self, n: Any) -> Pattern:
+        """Starts 1/n of a cycle further into the pattern each cycle, and is back at the start after n cycles.
+
+        As in Tidal, a pattern that changes from cycle to cycle moves on only once every n cycles.
+        """
+        return _with_arg(n, lambda k: cat(*(self._early(Fraction(i, int(k))) for i in range(int(k)))))
+
     def off(self, t: Any, f: Any) -> Pattern:
         """Layers a copy shifted t cycles later with f applied."""
         return stack(self, as_transform(f)(self.late(t)))

@@ -207,11 +207,11 @@ Most values are fixed when a sound starts. Through a control bus they can change
 The names end in `bus` and `recv`, and the first argument is the number of the bus:
 
 ```python
-# Tidal: d1 $ s "superpwm/2" # legato 1 # lpfbus 1 (segment 64 $ range 200 4000 sine)
-d1 << s("superpwm/2").legato(1).lpfbus(1, sine.range(200, 4000).segment(64))
+# Tidal: d1 $ s "superpwm/2" # note "c3" # legato 1 # lpfbus 1 (segment 64 $ range 200 4000 sine)
+d1 << s("superpwm/2").note("c3").legato(1).lpfbus(1, sine.range(200, 4000).segment(64))
 
 # Another sound takes its filter from the same bus
-d2 << s("supersaw/2").legato(1).lpfrecv(1)
+d2 << s("supersaw/2").note("g3").legato(1).lpfrecv(1)
 ```
 
 As in Tidal, this is not possible for controls that SuperDirt needs before the sound starts, such as `n`, `note`, `speed`, `gain` and `legato`.
@@ -221,8 +221,8 @@ As in Tidal, this is not possible for controls that SuperDirt needs before the s
 All of the parameters for the Mutable Instruments synths and effects are there, together with `lpg`, `verb`, `clouds`, `cloudsblend`, `rings` and `ripples`, which set several at once:
 
 ```python
-# Tidal: d1 $ s "plaits*4" # engine "<0 3 7>" # timbre 0.4 # verb 0.5 0.7 0.5 0.1
-d1 << s("plaits*4").engine("<0 3 7>").timbre(0.4).verb(0.5, 0.7, 0.5, 0.1)
+# Tidal: d1 $ s "plaits*4" # note "c3" # engine "<0 3 7>" # timbre 0.4 # verb 0.5 0.7 0.5 0.1
+d1 << s("plaits*4").note("c3").engine("<0 3 7>").timbre(0.4).verb(0.5, 0.7, 0.5, 0.1)
 ```
 
 They only sound if the UGens and their synths are [installed in SuperCollider](https://tidalcycles.org/docs/reference/mi-ugens-installation).

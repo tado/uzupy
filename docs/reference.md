@@ -1016,9 +1016,9 @@ d1 << s("hh*16").pan(sine.slow(2))
 `range(low, high)` scales values from 0–1 to another range. `rangex` does the same on an exponential curve, which suits frequencies.
 
 ```python
-d1 << s("supersaw*8").lpf(sine.slow(4).range(300, 3000))
+d1 << s("supersaw*8").note("c3").lpf(sine.slow(4).range(300, 3000))
 
-d1 << s("supersaw*8").lpf(sine.slow(4).rangex(300, 3000))
+d1 << s("supersaw*8").note("c3").lpf(sine.slow(4).rangex(300, 3000))
 ```
 
 ### quantise
@@ -1329,6 +1329,8 @@ Controls set the parameters of the sound. Chain them, as in `s("bd").room(0.5)`,
 | `voice` | Changes the tone of synths that have it, such as the pulse width of `supersquare` |
 | `metatune` | With 1, samples that contain their own pitch are tuned to it |
 
+Samples play at their own pitch if you do not set one. Synths such as `supersaw` always need `n`, `note` or `freq`, and make no sound without it.
+
 ```python
 d1 << s("superpiano*4").n("0 3 7 12").octave("<4 5>")
 
@@ -1351,7 +1353,7 @@ d1 << s("arpy*4").note("c5 e5 g5 c6").accelerate(0.5)
 | `decay` | How fast the sound of some synths dies away |
 
 ```python
-d1 << s("supersaw*4").legato(0.5).gain("1 0.8 0.9 0.8").pan("0 0.5 1 0.5")
+d1 << s("supersaw*4").note("c3").legato(0.5).gain("1 0.8 0.9 0.8").pan("0 0.5 1 0.5")
 
 d1 << s("ho*4").attack(0.05).hold(0.1).release(0.1)
 ```
@@ -1389,7 +1391,7 @@ d1 << s("breaks125").speed(1).unit("c")
 | `vowel` | Makes the sound speak a vowel: `a`, `e`, `i`, `o` or `u` |
 
 ```python
-d1 << s("supersaw*8").lpf(sine.slow(4).range(300, 3000)).lpq(0.3)
+d1 << s("supersaw*8").note("c3").lpf(sine.slow(4).range(300, 3000)).lpq(0.3)
 
 d1 << s("drum*4").vowel("a e <i o>")
 ```
@@ -1410,7 +1412,7 @@ d1 << s("drum*4").vowel("a e <i o>")
 | `fshiftphase` | The phase of the frequency shift |
 
 ```python
-d1 << s("superpwm").tremolorate(8).tremolodepth(0.7)
+d1 << s("superpwm").note("c3").tremolorate(8).tremolodepth(0.7)
 
 d1 << s("arpy*4").ring(0.5).ringf(300)
 ```
@@ -1498,7 +1500,7 @@ d1 << s("bd*4").cps("<0.5 0.6>")
 `ctrl(name=value, ...)` sets controls of any name, such as the parameters of your own synths.
 
 ```python
-d1 << s("supersaw").ctrl(lpf=800, myparam="0 1")
+d1 << s("supersaw").note("c3").ctrl(lpf=800, myparam="0 1")
 ```
 
 ### Synths
@@ -1553,9 +1555,9 @@ Most values are fixed when a sound starts. Through a control bus they can change
 Every control above that can use a bus has two more functions. For `lpf` these are `lpfbus(bus, pattern)`, which sends a pattern to the bus with that number, and `lpfrecv(bus)`, which takes the values from a bus that another pattern sends to.
 
 ```python
-d1 << s("superpwm/2").legato(1).lpfbus(1, sine.range(200, 4000).segment(64))
+d1 << s("superpwm/2").note("c3").legato(1).lpfbus(1, sine.range(200, 4000).segment(64))
 
-d2 << s("supersaw/2").legato(1).lpfrecv(1)
+d2 << s("supersaw/2").note("g3").legato(1).lpfrecv(1)
 ```
 
 This is not possible for controls that SuperDirt needs before the sound starts:
@@ -1566,7 +1568,7 @@ This is not possible for controls that SuperDirt needs before the sound starts:
 Synths and effects after the modules of Mutable Instruments. They only sound if they are [installed in SuperCollider](https://tidalcycles.org/docs/reference/mi-ugens-installation).
 
 ```python
-d1 << s("plaits*4").engine("<0 3 7>").timbre(0.4).harm(0.3)
+d1 << s("plaits*4").note("c3").engine("<0 3 7>").timbre(0.4).harm(0.3)
 ```
 
 `engine` only exists as `.engine(...)` and `ctrl(engine=...)`, because `uzupy.engine` is a module.
@@ -1583,7 +1585,7 @@ Set several controls of an effect at once. The arguments of each are:
 - `ripples(ripplescf, ripplesreson, ripplesdrive)`
 
 ```python
-d1 << s("superpiano*2").verb(0.5, 0.7, 0.5, 0.1)
+d1 << s("superpiano*2").note("c5").verb(0.5, 0.7, 0.5, 0.1)
 ```
 
 All of the controls:

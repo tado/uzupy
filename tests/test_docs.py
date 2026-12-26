@@ -4,6 +4,7 @@ import contextlib
 import io
 import re
 import unittest
+from fractions import Fraction
 from pathlib import Path
 from unittest import mock
 
@@ -18,6 +19,21 @@ README = (ROOT / "README.md").read_text(encoding="utf-8")
 REFERENCE = (ROOT / "docs" / "reference.md").read_text(encoding="utf-8")
 FROM_TIDAL = (ROOT / "docs" / "coming-from-tidal.md").read_text(encoding="utf-8")
 FIRST = (ROOT / "examples" / "first.py").read_text(encoding="utf-8")
+
+
+class CheckingEngine(Engine):
+    """Looks at the first cycles of everything that is played."""
+
+    def _try(self, pattern):
+        super()._try(pattern)
+        for hap in pattern.query(Fraction(0), Fraction(8)):
+            if needs_a_pitch(hap.value):
+                raise ValueError(f"{hap.value['s']} makes no sound without n, note or freq")
+
+
+def needs_a_pitch(value):
+    """Samples have a pitch of their own, but SuperDirt cannot play a synth without one."""
+    return value.get("s", "").startswith(("super", "plaits")) and not {"n", "note", "freq"} & set(value)
 
 
 class SilentOutput:
@@ -45,7 +61,7 @@ def from_tables(text):
 
 class DocsTest(unittest.TestCase):
     def setUp(self):
-        engine_module.use(Engine(SilentOutput()))
+        engine_module.use(CheckingEngine(SilentOutput()))
         self.addCleanup(engine_module.use, None)
         # superdirt(...) in an example must not connect to a SuperDirt that is running on this computer.
         silent = mock.patch.object(engine_module, "SuperDirt", lambda *args, **kwargs: SilentOutput())

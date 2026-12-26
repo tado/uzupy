@@ -32,14 +32,14 @@ This is an early, minimal version. See [what is included](#what-is-included) for
 
 1. Install uv by following the [official documentation](https://docs.astral.sh/uv/getting-started/installation/).
 
-2. Create a folder for your songs. `--python 3.12` means Python 3.12 or newer, which uv downloads if needed.
+2. Create a folder for your songs. You can give it any name except `uzupy`. `--python 3.12` means Python 3.12 or newer, which uv downloads if needed.
 
    ```bash
-   uv init --bare --python 3.12 songs
+   uv init --bare --python 3.12 my-uzu-songs
    ```
 
    ```bash
-   cd songs
+   cd my-uzu-songs
    ```
 
 3. Add uzupy to the folder. This needs [Git](https://git-scm.com/).
@@ -48,7 +48,7 @@ This is an early, minimal version. See [what is included](#what-is-included) for
    uv add git+https://github.com/tado/uzupy
    ```
 
-4. Add the extension to VS Code, then open the folder there.
+4. Add the extension to VS Code.
 
    ```bash
    uv run uzupy vscode
@@ -72,9 +72,33 @@ If you installed uzupy earlier with `uv tool install`, you can remove that copy 
 
 ## Playing
 
-1. Start SuperDirt in SuperCollider (port 57120).
-2. In VS Code, open your folder and create a Python file that starts with `from uzupy import *`. You can start from [`examples/first.py`](examples/first.py).
-3. Put the cursor inside a block and press **Control+Enter**.
+### Your first pattern
+
+1. Start SuperDirt in SuperCollider by running `SuperDirt.start`. uzupy sends to port 57120, the default.
+
+2. In VS Code, choose **File > Open Folder** and open `my-uzu-songs`. If VS Code asks whether you trust the authors, answer yes. The extension does not run otherwise.
+
+3. In the Explorer on the left, click **New File** and name the file `song.py`. Any name that ends in `.py` will do.
+
+4. Type this into the file.
+
+   ```python
+   from uzupy import *
+
+   d1 << s("bd*4")
+
+   d2 << s("hh*8").gain("1.0 1.3")
+   ```
+
+5. Put the cursor on the `d1` line and press **Control+Enter**. A kick drum starts to play.
+
+6. Do the same on the `d2` line. A hi-hat joins in while the kick drum keeps playing.
+
+7. Change `bd*4` to `bd(3,8)` and press **Control+Enter** on that line again. The rhythm changes without stopping.
+
+8. Press **Control+Alt+H** (**Control+Option+H** on a Mac) to stop all sound.
+
+### Keys
 
 | Key | Action |
 |---|---|
@@ -86,6 +110,64 @@ If you installed uzupy earlier with `uv tool install`, you can remove that copy 
 - If you run something that never ends, use "uzupy: Restart" from the Command Palette.
 
 Without VS Code, run `uv run uzupy` in the folder for an interactive session.
+
+### A longer example
+
+This is [`examples/first.py`](examples/first.py), with drums, chords, a scale and an arpeggio. Copy it into a new file in your folder and run the blocks one at a time, from top to bottom.
+
+```python
+# Put the cursor inside a block and press Control+Enter to run it.
+# To stop, press Control+Alt+H (Control+Option+H on a Mac) or run hush() at the end.
+from uzupy import *
+
+setcps(125 / 60 / 4)
+
+d1 << s("bd*4").gain(1.1)
+
+d2 << (
+    s("hh*8")
+    .gain("1.0 1.3")
+    .sometimes_by(0.2, fast(2))
+    # .pan(rand)
+)
+
+d3 << s("~ cp").room(0.3).size(0.8)
+
+# The chords for d4 and d6, one per cycle. Run this block before them.
+# c4'min7 is a C minor seventh. 'ii inverts a chord twice.
+chords = "<c4'min7 af3'maj7 ef3'maj7'ii bf3'dom7>"
+
+# Chords
+d4 << (
+    s("superpiano(<3 5>,8)")
+    .note(chords)
+    .lpf(sine.slow(4).range(400, 4000))
+    .legato(0.8)
+    .jux(rev)
+)
+
+# Scale: random steps of a minor pentatonic scale
+d5 << (
+    s("supersaw(9, 16)")
+    .note("c3")
+    .add(note(scale("minPent", irand(10))))
+    .lpf(sine.slow(4).range(400, 4000)).resonance(0.3)
+)
+
+# Arpeggio: arp plays the notes of each chord one after another
+d6 << (
+    s("superpwm*4")
+    .note(chords)
+    .add(note(12))
+    .arp("<up down converge updown>")
+    .gain(0.9)
+    .room(0.4).size(0.8)
+)
+
+d1.silence()
+
+hush()
+```
 
 ### Other folders and packages
 

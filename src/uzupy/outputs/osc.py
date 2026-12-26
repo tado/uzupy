@@ -25,6 +25,26 @@ def message(address: str, args: Iterable[str | int | float] = ()) -> bytes:
     return _string(address) + _string(tags) + data
 
 
+def parse(data: bytes) -> tuple[str, list[str | int | float]]:
+    """The opposite of message."""
+
+    def string(i: int) -> tuple[str, int]:
+        end = data.index(b"\0", i)
+        return data[i:end].decode(), end + 4 - end % 4
+
+    address, i = string(0)
+    tags, i = string(i)
+    args: list[str | int | float] = []
+    for tag in tags[1:]:
+        if tag == "s":
+            text, i = string(i)
+            args.append(text)
+        else:
+            args.append(struct.unpack_from(f">{tag}", data, i)[0])
+            i += struct.calcsize(tag)
+    return address, args
+
+
 def bundle(time: float, messages: Iterable[bytes]) -> bytes:
     """time is a Unix time, like time.time()."""
     seconds = int(time)

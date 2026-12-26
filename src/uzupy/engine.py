@@ -6,6 +6,7 @@ output with the time each should sound. The output is what plays them exactly on
 
 from __future__ import annotations
 
+import builtins
 import random
 import sys
 import threading
@@ -15,9 +16,10 @@ from fractions import Fraction
 from math import floor
 from typing import Any
 
-from .core.pattern import Hap, Pattern, pure, reify, silence
+from .core.pattern import Hap, Pattern, as_transform, pure, reify, silence
 from .core.state import Stateful
-from .outputs.superdirt import SuperDirt
+from .library.performance import played_at
+from .outputs.superdirt import Bus, SuperDirt
 
 TICK = 0.05
 DEFAULT_CPS = 0.5625  # Tidal's default
@@ -47,6 +49,10 @@ class Clock:
             raise ValueError("the tempo must be greater than 0")
         self._time, self._cycle, self.cps = self.time_at(cycle), cycle, float(cps)
 
+    def renumber(self, old: float, new: float) -> None:
+        """Makes the time of the cycle old the time of the cycle new."""
+        self._time, self._cycle = self.time_at(old), new
+
 
 def _report(message: str) -> None:
     print(message, file=sys.stderr, flush=True)
@@ -67,6 +73,7 @@ class Engine:
         self._lock = threading.RLock()
         self._patterns: dict[Key, Pattern] = {}
         self._history: dict[Key, list[Pattern]] = {}  # as they were written, the newest first
+        self._effect: Callable[[Pattern], Pattern] = lambda pattern: pattern
         self._muted: set[Key] = set()
         self._errors: dict[Key, str] = {}
         self._position = Fraction(0)
@@ -80,20 +87,34 @@ class Engine:
         change makes a transition. It is given the current cycle and the patterns of this slot,
         the newest first, and returns what to play.
         """
-        history = [reify(pattern), *self._history.get(key, [silence] if change else [])][:HISTORY]
         now = self._position
-        playing = change(now, history) if change else history[0]
-        begin = Fraction(floor(now))
-        for p in (history[0], playing):
-            for hap in p.query(begin, begin + 1):
-                _check(hap)
+        new = played_at(reify(pattern), now)
+        history = [new, *self._history.get(key, [silence] if change else [])][:HISTORY]
+        playing = change(now, history) if change else new
+        for p in (new, playing, self._effect(playing)):
+            self._try(p)
         with self._lock:
             self._patterns[key], self._history[key] = playing, history
             self._errors.pop(key, None)
 
+    def _try(self, pattern: Pattern) -> None:
+        """Raises if there is a mistake in the current cycle."""
+        begin = Fraction(floor(self._position))
+        for hap in pattern.query(begin, begin + 1):
+            _check(hap)
+
+    def all(self, f: Any) -> None:
+        """Applies a transform to everything that plays from now on."""
+        effect = as_transform(f)
+        with self._lock:
+            for pattern in self._patterns.values():
+                self._try(effect(pattern))
+            self._effect = effect
+
     def once(self, pattern: Any) -> None:
         """Plays one cycle right away. As in Tidal it is a random one, so that ? and rand vary."""
-        haps = [h for h in reify(pattern)._early(random.randrange(8192)).query(Fraction(0), Fraction(1)) if h.has_onset()]
+        pattern = self._effect(reify(pattern)._early(random.randrange(8192)))
+        haps = [h for h in pattern.query(Fraction(0), Fraction(1)) if _is_sent(h)]
         for hap in haps:
             _check(hap)
         with self._lock:
@@ -102,8 +123,7 @@ class Engine:
             events = self._events([("once", h) for h in haps], clock)
             if clock.cps != self.clock.cps:
                 self.set_cps(clock.cps)
-        if events:
-            self.output.send(events)
+        self._send(*events)
 
     def hush(self) -> None:
         with self._lock:
@@ -118,6 +138,17 @@ class Engine:
     def set_cps(self, cps: float) -> None:
         with self._lock:
             self.clock.set_cps(cps, float(self._position))
+
+    def set_cycle(self, cycle: Any) -> None:
+        """Changes the count of cycles. The music goes on from there without a gap."""
+        with self._lock:
+            self.clock.renumber(float(self._position), float(cycle))
+            self._position = _exact(cycle)
+
+    def cycle(self) -> float:
+        """The current time in cycles."""
+        with self._lock:
+            return self.clock.cycle_at(self.clock.now())
 
     # ── Scheduler ─────────────────────────────────────
 
@@ -160,6 +191,8 @@ class Engine:
                 else f"No reply from SuperDirt ({place}). "
                 "Start SuperDirt in SuperCollider and you will hear the music"
             )
+            if running and hasattr(output, "find_busses"):
+                output.find_busses()
 
         threading.Thread(target=check, daemon=True).start()
 
@@ -182,24 +215,38 @@ class Engine:
                 if key in self._muted:
                     continue
                 try:
-                    haps += [(key, h) for h in pattern.query(begin, end) if h.has_onset()]
+                    haps += [(key, h) for h in self._effect(pattern).query(begin, end) if _is_sent(h)]
                 except Exception as e:
                     self._report_once(key, e)
             events = self._events(haps, clock)
-        if events:
-            self.output.send(events)
+        self._send(*events)
 
-    def _events(self, haps: list[tuple[Key, Hap]], clock: Clock) -> list[tuple[float, dict[str, Any]]]:
+    def _send(self, sounds: list[tuple[float, dict[str, Any]]], busses: list[tuple[float, int, Any]]) -> None:
+        if busses:
+            self.output.set_busses(busses)
+        if sounds:
+            self.output.send(sounds)
+
+    def _events(self, haps: list[tuple[Key, Hap]], clock: Clock) -> tuple[list, list]:
         """Works out what to send, in the order of the sound, since counters and the tempo depend on it."""
-        out, offset = [], self._wall() - clock.now()
-        for key, hap in sorted(haps, key=lambda x: x[1].whole[0]):
+        out, busses, offset = [], [], self._wall() - clock.now()
+        for key, hap in sorted(haps, key=lambda x: x[1].part[0]):
             try:
                 _check(hap)
-                start, stop = map(float, hap.whole)
+                values = hap.value if hap.has_onset() else _bus_values(hap.value)
                 sound: dict[str, Any] = {}
-                for name, v in hap.value.items():
+                for name, v in values.items():
                     v = v.advance() if isinstance(v, Stateful) else v
                     sound.update(v if isinstance(v, dict) else {name: v})
+                for name in [name for name in sound if name.startswith("^")]:
+                    bus = Bus(sound.pop(name))
+                    if (v := sound.get(name[1:])) is not None:
+                        at = clock.time_at(float(hap.part[0])) + offset + float(sound.get("nudge", 0))
+                        busses.append((at, int(bus), v))
+                    sound[name[1:]] = bus
+                if not hap.has_onset():
+                    continue
+                start, stop = map(float, hap.whole)
                 if "cps" in sound:
                     clock.set_cps(sound["cps"], start)
                     if len(sound) == 1:  # only there to change the tempo
@@ -212,7 +259,7 @@ class Engine:
                 out.append((clock.time_at(start) + offset + nudge, value))
             except Exception as e:
                 self._report_once(key, e)
-        return out
+        return out, busses
 
     def _report_once(self, key: Key, error: Exception) -> None:
         text = f"{key if key == 'once' else repr(Slot(key))[1:-1]}: {type(error).__name__}: {error}"
@@ -224,6 +271,15 @@ class Engine:
 def _exact(cycle: float) -> Fraction:
     """A query boundary. A small denominator keeps the arithmetic cheap."""
     return Fraction(round(cycle * 65536), 65536)
+
+
+def _is_sent(hap: Hap) -> bool:
+    """Sounds are sent when they start, and values for a bus whenever they change."""
+    return hap.has_onset() or (isinstance(hap.value, dict) and any(name.startswith("^") for name in hap.value))
+
+
+def _bus_values(value: dict[str, Any]) -> dict[str, Any]:
+    return {name: v for name, v in value.items() if name.startswith("^") or f"^{name}" in value or name == "nudge"}
 
 
 def _check(hap: Hap) -> None:
@@ -322,9 +378,37 @@ def setcps(cps: float) -> None:
     engine().set_cps(cps)
 
 
+def set_cycle(cycle: Any) -> None:
+    """Changes the count of cycles, for example to jump to another part of a piece."""
+    engine().set_cycle(cycle)
+
+
+def reset_cycles() -> None:
+    """Starts to count the cycles from 0 again."""
+    set_cycle(0)
+
+
+def getnow() -> float:
+    """The current time in cycles."""
+    return engine().cycle()
+
+
+def all(f: Any) -> Any:
+    """Applies a transform to everything, as in all(hurry(2)) or all(lpf(500)). all(lambda x: x) takes it away.
+
+    With a list or the like it is still Python's own all.
+    """
+    if not callable(f) and not isinstance(f, Pattern):
+        return builtins.all(f)
+    engine().all(f)
+
+
 def superdirt(host: str = "127.0.0.1", port: int = 57120, latency: float = 0.2) -> None:
     """Changes where SuperDirt is and how far ahead events are sent."""
     engine().connect(SuperDirt(host, port, latency))
 
 
-__all__ = [*(f"d{i}" for i in range(1, _SLOTS + 1)), "hush", "once", "p", "panic", "setcps", "superdirt"]
+__all__ = [
+    *(f"d{i}" for i in range(1, _SLOTS + 1)),
+    "all", "getnow", "hush", "once", "p", "panic", "reset_cycles", "set_cycle", "setcps", "superdirt",
+]

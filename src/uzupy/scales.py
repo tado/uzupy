@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping, Sequence
 from fractions import Fraction
 from typing import Any
 
-from .core.pattern import Pattern, reify
+from .core.pattern import Pattern, numbers, silence, words
 from .lookup import look_up
-from .mini import as_number, as_word, mini
 
 # Semitones from the root. A few scales use quarter tones.
 SCALES: dict[str, tuple[int | float, ...]] = {
@@ -96,17 +96,32 @@ def scale(name: Any, steps: Any) -> Pattern:
     Step 0 is the root. Steps past the end carry on into the next octave, and negative
     steps go down. Both arguments can be patterns: scale("<major minor>", "0 2 4").
     """
-    steps = mini(steps, as_number) if isinstance(steps, str) else reify(steps)
-    names = mini(name, as_word) if isinstance(name, str) else reify(name)
-    return steps.combine(names, _note)
+    return get_scale({})(name, steps)
 
 
-def _note(step: Any, name: str) -> int | float:
-    notes = look_up(SCALES, name, "scale")
+def get_scale(more: Mapping[str, Sequence[int | float]]) -> Callable[[Any, Any], Pattern]:
+    """Makes a scale function that knows more scales, as in my_scale = get_scale({"techno": [0, 2, 3, 5, 7, 8, 10]})."""
+    table = {**SCALES, **more}
+
+    def scale(name: Any, steps: Any) -> Pattern:
+        return numbers(steps).combine(words(name), lambda step, name: _note(step, look_up(table, name, "scale")))
+
+    return scale
+
+
+def to_scale(notes: Sequence[int | float], steps: Any, octave: int | float = 12) -> Pattern:
+    """Like scale, but with a list of notes instead of a name, as in to_scale([0, 2, 7], "0 1 2 3").
+
+    octave is the distance after which the notes repeat.
+    """
+    return numbers(steps).fmap(lambda step: _note(step, notes, octave)) if notes else silence
+
+
+def _note(step: Any, notes: Sequence[int | float], octave: int | float = 12) -> int | float:
     if not isinstance(step, (int, float, Fraction)) or step != int(step):
         raise ValueError(f"a scale step must be a whole number: {step!r}")
-    octave, index = divmod(int(step), len(notes))
-    return notes[index] + 12 * octave
+    times, index = divmod(int(step), len(notes))
+    return notes[index] + octave * times
 
 
-__all__ = ["scale"]
+__all__ = ["get_scale", "scale", "to_scale"]

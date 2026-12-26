@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from inspect import signature
 from typing import Any
 
 from .core.pattern import Pattern, reify
@@ -21,8 +22,9 @@ class Transform:
     def __init__(self, apply: Callable[[Pattern], Pattern], name: str):
         self._apply, self._name = apply, name
 
-    def __call__(self, pat: Any) -> Pattern:
-        return self._apply(reify(pat))
+    def __call__(self, *pat: Any) -> Any:
+        """Applies it to a pattern. Without one it stays as it is, so rev() is the same as rev."""
+        return self._apply(reify(*pat)) if pat else self
 
     def __getattr__(self, method: str) -> Callable[..., Transform]:
         if method.startswith("_") or not hasattr(Pattern, method):
@@ -49,6 +51,14 @@ def _pending(method: str) -> Callable[..., Transform]:
     make.__name__ = make.__qualname__ = method
     make.__doc__ = target.__doc__
     return make
+
+
+def transform(f: Callable[..., Pattern]) -> Any:
+    """Makes a function a method of all patterns, and returns the form that waits for its pattern."""
+    name = f.__name__
+    assert not hasattr(Pattern, name), f"{name} is already a method"
+    setattr(Pattern, name, f)
+    return _pending(name) if len(signature(f).parameters) > 1 else Transform(f, name)
 
 
 rev = Transform(Pattern.rev, "rev")
@@ -82,10 +92,12 @@ fade_in = _pending("fade_in")
 fade_in_from = _pending("fade_in_from")
 fade_out = _pending("fade_out")
 fade_out_from = _pending("fade_out_from")
+segment = _pending("segment")
+filter_when = _pending("filter_when")
 
 __all__ = [
     "add", "arp", "chop", "degrade_by", "distrib", "div", "early", "euclid", "every", "fade_in",
-    "fade_in_from", "fade_out", "fade_out_from", "fast", "gap", "iter", "jux", "keep", "late",
-    "mod", "mul", "off", "often", "rarely", "rev", "slow", "sometimes", "sometimes_by", "struct",
+    "fade_in_from", "fade_out", "fade_out_from", "fast", "filter_when", "gap", "iter", "jux", "keep", "late",
+    "mod", "mul", "off", "often", "rarely", "rev", "segment", "slow", "sometimes", "sometimes_by", "struct",
     "sub", "superimpose",
 ]

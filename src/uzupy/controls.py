@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from .core.pattern import Pattern
+from .core.pattern import Pattern, numbers
 from .core.state import Stateful, each
 from .mini import as_note, as_number, as_word, mini
 
@@ -65,6 +65,7 @@ note = _control("note", "note")
 freq = _control("freq")
 octave = _control("octave", "int")
 detune = _control("detune")
+metatune = _control("metatune")
 voice = _control("voice")
 accelerate = _control("accelerate")
 # Level and length
@@ -85,6 +86,8 @@ begin = _control("begin")
 end = _control("end")
 loop = _control("loop")
 cut = _control("cut", "int")
+timescale = _control("timescale")
+timescalewin = _control("timescalewin")
 # Filters
 cutoff = _control("cutoff")
 resonance = _control("resonance")
@@ -159,6 +162,23 @@ _SUPERFM = [
     *(f"{name}{i}{stage}" for name in ("eglevel", "egrate") for i in _OPERATORS for stage in range(1, 5)),
 ]
 globals().update((name, _control(name)) for name in _SUPERFM)
+# Mutable Instruments (mi-UGens), an add-on that has to be installed in SuperCollider
+_MI_NUMBERS = [
+    *"timbre color harm morph level lpgdecay lpgcolour tidesshape tidessmooth slope shift mu".split(),
+    *(f"verb{x}" for x in "gain wet time damp hp diff".split()),
+    *(f"clouds{x}" for x in "gain pos size dens tex pitch wet spread fb rvb lofi".split()),
+    *(f"elements{x}" for x in "pitch strength contour bowlevel blowlevel strikelevel flow mallet".split()),
+    *(f"elements{x}" for x in "bowtimb blowtimb striketimb geom bright damp pos space".split()),
+    *(f"rings{x}" for x in "freq struct bright damp pos model".split()),
+    *(f"ripples{x}" for x in "cf reson drive".split()),
+    *(f"warps{x}" for x in "timb freq vgain".split()),
+]
+_MI_INTS = [
+    *"model mode engine verbfreeze cloudsfreeze cloudsmode elementsmodel elementseasteregg".split(),
+    *"ringspoly ringsinternal ringseasteregg warpsalgo warpsosc warpseasteregg".split(),
+]
+globals().update((name, _control(name)) for name in _MI_NUMBERS)
+globals().update((name, _control(name, "int")) for name in _MI_INTS)
 # Effects shared by everything on the same orbit
 room = _control("room")
 size = _control("size")
@@ -222,6 +242,44 @@ phasr = phaserrate
 phasdp = phaserdepth
 
 
+# ── Control busses ────────────────────────────────────
+
+# SuperDirt needs these before the sound starts, so they cannot change while it is playing.
+_NO_BUS = {
+    *"accelerate begin channel cps cut end gain legato loop midinote n note nudge octave orbit overgain".split(),
+    *"s speed sustain timescale timescalewin unit vowel".split(),
+}
+
+
+def _send_to_bus(name: str) -> Callable[[Any, Any], Pattern]:
+    def send(bus: Any, value: Any) -> Pattern:
+        if name in _NO_BUS:
+            raise ValueError(f"the control {name} cannot be sent to a bus")
+        return globals()[name](value).set(receive(bus))
+
+    receive = _receive_from_bus(name)
+    send.__doc__ = f"Sends {name} to a control bus, so that it can change while a sound is playing."
+    return send
+
+
+def _receive_from_bus(name: str) -> Callable[[Any], Pattern]:
+    def receive(bus: Any) -> Pattern:
+        return numbers(bus).fmap(lambda i: {f"^{name}": int(i)})
+
+    receive.__doc__ = f"Takes {name} from a control bus that another pattern sends to."
+    return receive
+
+
+BUSSES = {f"{name}bus": _send_to_bus(ALIASES.get(name, name)) for name in (*KINDS, *ALIASES)}
+BUSSES.update(
+    (f"{name}recv", _receive_from_bus(ALIASES.get(name, name)))
+    for name in (*KINDS, *ALIASES) if ALIASES.get(name, name) not in _NO_BUS
+)
+globals().update(BUSSES)
+
+# ── Several controls at once ──────────────────────────
+
+
 def ctrl(**values: Any) -> Pattern:
     """Sets controls of any name: ctrl(room=0.5, myparam="0 1")"""
     if not values:
@@ -255,13 +313,34 @@ def _ctrl_method(self: Pattern, **values: Any) -> Pattern:
     return self
 
 
+def _several(name: str, controls: str, **fixed: Any) -> Callable[..., Pattern]:
+    names = controls.split()
+
+    def several(*values: Any) -> Pattern:
+        if len(values) != len(names):
+            raise TypeError(f"{name} needs {len(names)} values: {', '.join(names)}")
+        return ctrl(**fixed, **dict(zip(names, values)))
+
+    several.__doc__ = f"Sets {', '.join(names)}."
+    return several
+
+
+lpg = _several("lpg", "lpgdecay lpgcolour")
+verb = _several("verb", "verbwet verbtime verbdamp verbhp", verbgain=1)
+clouds = _several("clouds", "cloudspos cloudssize cloudsdens cloudstex", cloudsgain=1)
+cloudsblend = _several("cloudsblend", "cloudswet cloudsspread cloudsfb cloudsrvb", cloudsgain=1)
+rings = _several("rings", "ringsfreq ringsstruct ringsbright ringsdamp ringspos")
+ripples = _several("ripples", "ripplescf ripplesreson ripplesdrive")
+_SEVERAL = ["lpg", "verb", "clouds", "cloudsblend", "rings", "ripples"]
+
+
 def _install_methods() -> None:
-    for name in (*KINDS, *ALIASES):
+    for name in (*KINDS, *ALIASES, *BUSSES, *_SEVERAL):
         make = globals()[name]
         assert not hasattr(Pattern, name), f"{name} is already a method"
 
-        def method(self: Pattern, value: Any, _make=make) -> Pattern:
-            return self.set(_make(value))
+        def method(self: Pattern, *values: Any, _make=make) -> Pattern:
+            return self.set(_make(*values))
 
         method.__name__, method.__doc__ = name, make.__doc__
         setattr(Pattern, name, method)
@@ -270,4 +349,5 @@ def _install_methods() -> None:
 
 _install_methods()
 
-__all__ = [*KINDS, *ALIASES, "ctrl"]
+# engine(...) would hide the module of that name. Use .engine(...) or ctrl(engine=...).
+__all__ = [name for name in (*KINDS, *ALIASES, *BUSSES, *_SEVERAL, "ctrl") if name != "engine"]

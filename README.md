@@ -226,30 +226,38 @@ If uzupy is not set up there yet, it offers to do so when you run a block, so fo
 
 Mind the order: Tidal applies functions from bottom to top, uzupy from top to bottom.
 
+[`docs/reference.md`](docs/reference.md) lists everything else in the order of Tidal's own reference, together with the few differences.
+
 ## What is included
 
 - **Mini-notation**: `[a b]` `[a, b]` `<a b>` `{a b c}%4` `*` `/` `!` `@` `_` `~` `?` `|` `.` `..` `(3,8,2)` `bd:3` `^name`, and note names (`c4` `ef5`)
 - **Chords**: `note("c'maj e'min7")`, with all 134 chord names from Tidal, listed in `src/uzupy/chords.py`. Add `'i` to invert, `'o` to open, `'d1` to drop a note and `'5` to set the number of notes, as in `c'maj'5'i`. For a chord two cycles long, write `[c'maj]/2`
-- **Transforms**: `fast` `slow` `early` `late` `rev` `every` `iter` `off` `superimpose` `jux` `arp` `chop` `gap` `degrade_by` `sometimes_by` `sometimes` `often` `rarely` `struct` `euclid` `distrib` `fade_in` `fade_in_from` `fade_out` `fade_out_from`
-- **Combining**: `stack` `cat` `seq` `timecat` `run`, and `set` `keep` `add` `sub` `mul` `div` `mod`
-- **Continuous signals**: `sine` `cosine` `saw` `isaw` `tri` `square` `rand` `irand`, with `.range()` and `.segment()`, and `smooth` to glide between the values of a pattern
-- **Random choice**: `choose` `cycle_choose` `wchoose`. Each option is a single value. To pick from a Python list, write `choose(*names)`
-- **Scales**: `scale("major", "0 .. 7")`, with all 76 scales from Tidal. The names are listed in `src/uzupy/scales.py`
-- **Playing**: `d1` to `d16`, `p("any name")`, `.silence()` `.mute()` `.unmute()`, and `once` `hush()` `panic()` `setcps()` `superdirt(port=...)`. `d1` to `d12` each have effects such as `room` and `delay` of their own, and all other slots share those of `d1` unless you set `.orbit()`
+- **Combining**: `stack` `cat` `seq` `timecat` `randcat` `wrandcat` `append` `wedge` `run` `scan`, and `set` `keep` `add` `sub` `mul` `div` `mod`
+- **Time**: `fast` `slow` `hurry` `early` `late` `rev` `zoom` `compress` `within` `inside` `outside` `press` `swing` `rolled` `off` `echo` `ghost` `jux` `jux_by` `spin` `weave` and more. Times can be written as `"q"` for a quarter of a cycle, `"e"` for an eighth and so on
+- **Repeating, cutting and shuffling**: `ply` `stutter` `stripe` `iter` `palindrome` `linger` `trunc` `chunk` `bite` `ribbon` `shuffle` `scramble` `rot` `superimpose` `layer` `arp` `spread` `step` and more
+- **Conditions**: `every` `when` `whenmod` `sometimes` `often` `rarely` `some_cycles` `fix` `contrast` `squeeze` `select` and more
+- **Rhythms**: `struct` `euclid` `euclid_full` `distrib` `mask` `sew` `stitch` `binary` `ascii` `necklace` and more
+- **Samples**: `chop` `striate` `slice` `splice` `randslice` `chew` `loop_at` `smash` `gap`
+- **Continuous signals**: `sine` `cosine` `saw` `isaw` `tri` `square` `rand` `irand` `perlin`, with `.range()` and `.segment()`, and `smooth` to glide between the values of a pattern
+- **Random choice**: `choose` `cycle_choose` `wchoose` `degrade_by` `randrun` `markov_pat`. Each option of `choose` is a single value. To pick from a Python list, write `choose(*names)`
+- **Scales**: `scale("major", "0 .. 7")`, with all 76 scales from Tidal, listed by `scale_list`. Add your own with `get_scale`
+- **Whole pieces**: `ur` `seq_p` `seq_p_loop` `fade_in` `fade_out`
+- **Playing**: `d1` to `d16`, `p("any name")`, `.silence()` `.mute()` `.unmute()`, and `once` `hush()` `panic()` `setcps()` `reset_cycles()` `set_cycle()` `superdirt(port=...)`. `all` applies a transform to everything. A pattern with `.qtrigger()` starts from its beginning when you run it. `d1` to `d12` each have effects such as `room` and `delay` of their own, and all other slots share those of `d1` unless you set `.orbit()`
 - **Transitions**: `xfade` `clutch` `interpolate` `anticipate`, each with a version that takes the number of cycles (`xfade_in`), and `jump` `jump_in` `jump_mod` `wait` `wait_t` `wash` `wash_in` `histpan`. As in Tidal, `interpolate` stays tied to the old pattern even after it has finished, so the new one only sounds where the old one does. To end that, run the new pattern again with `d1 <<`
 - **State**: `take` `count` `count_to` give a new value to every event that is played. `set_state` stores a value or a pattern, and `"^name"` reads it
 - **Drawing**: `draw_line` prints a pattern as text
-- **Controls**: the effects and synth parameters of SuperDirt, listed in `src/uzupy/controls.py`. Send anything else with `.ctrl(name=value)`
+- **Controls**: the effects and synth parameters of SuperDirt, listed in `src/uzupy/controls.py`. Send anything else with `.ctrl(name=value)`. With control busses, such as `.lpfbus(1, sine.range(200, 4000).segment(64))`, they change while a sound is playing
 
 If you run just a pattern, such as `s("bd*4").every(2, rev)`, the events of its first cycle appear under `uzupy` in the Output panel.
 
-Not included yet: other transforms such as `striate` and `ply`, MIDI, Ableton Link and 31-EDO, among others.
+Not included yet: MIDI, Ableton Link and 31-EDO, among others.
 
 ## Structure
 
 ```
 src/uzupy/
 ├── core/          time, events and patterns, continuous signals, randomness and state
+├── library/       the other functions of Tidal's reference, one file per chapter
 ├── mini.py        the mini-notation parser
 ├── chords.py      chords such as c'maj, and the arp modes
 ├── scales.py      scale and the table of scales
@@ -295,7 +303,7 @@ from the [Tidal source code](https://codeberg.org/uzu/tidal) (version 1.10, GPL-
 
 - **Scales** (`src/uzupy/scales.py`): the table of names and notes, taken from Tidal's `Scales.hs`, copyright lvm (Mauro) and contributors
 - **Chords** (`src/uzupy/chords.py`): the table of names and notes, taken from Tidal's `Chords.hs`, and the chord modifiers
-- **Random functions** (`src/uzupy/core/signal.py`): a port of Tidal's formula, so that they give the same values
+- **Random functions** (`src/uzupy/core/signal.py` and `src/uzupy/library/randomness.py`): a port of Tidal's formula, so that they give the same values
 - **Patterns, transforms, transitions, `arp` and the mini-notation**: written in Python to behave like Tidal, with its source as a reference
 
 The sound comes from [SuperDirt](https://github.com/musikinformatik/SuperDirt), a separate program that you install yourself.

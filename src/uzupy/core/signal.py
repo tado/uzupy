@@ -7,7 +7,7 @@ from itertools import accumulate
 from math import floor, pi, sin
 from typing import Any, Callable
 
-from .pattern import Hap, Pattern, _with_arg, pure, reify, silence
+from .pattern import Hap, Pattern, _with_arg, numbers, pure, reify, silence
 
 
 def signal(f: Callable[[Fraction], Any]) -> Pattern:
@@ -21,7 +21,6 @@ saw = signal(lambda t: float(t % 1))
 isaw = signal(lambda t: 1 - float(t % 1))
 tri = signal(lambda t: float(2 * (t % 1) if t % 1 < Fraction(1, 2) else 2 - 2 * (t % 1)))
 square = signal(lambda t: 0 if t % 1 < Fraction(1, 2) else 1)
-
 
 
 def smooth(pat: Any) -> Pattern:
@@ -47,15 +46,33 @@ def smooth(pat: Any) -> Pattern:
 _RANGE = 2**29
 
 
-def time_to_rand(t: Fraction) -> float:
-    """A random number from 0 to 1 determined by the time. Same values as Tidal's timeToRand."""
-    if t == 0:
-        return 0.5
-    x = int((t / 300 - int(t / 300)) * _RANGE)
-    x ^= x << 13
+def _int64(x: int) -> int:
+    """Overflows like the integers in Tidal."""
+    return (x + 2**63) % 2**64 - 2**63
+
+
+def _scramble_bits(x: int) -> int:
+    x = _int64(x ^ x << 13)
     x ^= x >> 17
-    x ^= x << 5
-    return (x % _RANGE) / _RANGE
+    return _int64(x ^ x << 5)
+
+
+def _seed(t: Fraction | float) -> int:
+    return _scramble_bits(int((t / 300 - int(t / 300)) * _RANGE))
+
+
+def time_to_rand(t: Fraction | float) -> float:
+    """A random number from 0 to 1 determined by the time. Same values as Tidal's timeToRand."""
+    return 0.5 if t == 0 else (_seed(t) % _RANGE) / _RANGE
+
+
+def time_to_rands(t: Fraction | float, n: int) -> list[float]:
+    """n random numbers for the same time. Tidal's timeToRands."""
+    out, seed = [], _seed(t if t != 0 else 9999999.0)
+    for _ in range(n):
+        out.append((seed % _RANGE) / _RANGE)
+        seed = _scramble_bits(seed)
+    return out
 
 
 rand = signal(time_to_rand)
@@ -72,11 +89,16 @@ def choose(*options: Any) -> Pattern:
     Like rand, this changes all the time, so say when to pick: s(choose("bd", "sn").segment(8)),
     or use it to add to a pattern: s("arpy*8").n(choose(0, 2, 7)).
     """
+    return choose_by(rand, *options)
+
+
+def choose_by(pat: Any, *options: Any) -> Pattern:
+    """Like choose, but a pattern of numbers from 0 to 1 does the choosing: choose_by("0 0.25 0.5", "a", "b", "c", "d")."""
     if len(options) == 1 and isinstance(options[0], (list, tuple)):
         raise TypeError('give the options one by one, as in choose("bd", "sn") or choose(*names)')
     if not options:
         return silence
-    return rand.fmap(lambda r: options[floor(r * len(options))])
+    return numbers(pat).fmap(lambda r: options[floor(r * len(options)) % len(options)])
 
 
 def cycle_choose(*options: Any) -> Pattern:
@@ -89,21 +111,26 @@ def wchoose(*options: Any) -> Pattern:
 
     An option with twice the weight is picked twice as often. The weights can be patterns.
     """
+    return wchoose_by(rand, *options)
+
+
+def wchoose_by(pat: Any, *options: Any) -> Pattern:
+    """Like wchoose, but a pattern of numbers from 0 to 1 does the choosing."""
     if not all(isinstance(o, tuple) and len(o) == 2 for o in options):
         raise TypeError('give each option with its weight, as in wchoose(("bd", 3), ("sn", 1))')
     weights = pure(())
     for _, weight in options:
-        weights = weights.combine(weight, lambda ws, w: (*ws, w), "both")
+        weights = weights.combine(numbers(weight), lambda ws, w: (*ws, w), "both")
 
     def pick(r, ws):
         bounds = list(accumulate(ws))
         return next((i for i, bound in enumerate(bounds) if bound > r * bounds[-1]), None)
 
-    picked = rand.combine(weights, pick).filter_values(lambda i: i is not None)
+    picked = numbers(pat).combine(weights, pick).filter_values(lambda i: i is not None)
     return picked.fmap(lambda i: options[i][0])
 
 
 __all__ = [
-    "choose", "cosine", "cycle_choose", "irand", "isaw", "rand", "saw", "signal", "sine",
-    "smooth", "square", "tri", "wchoose",
+    "choose", "choose_by", "cosine", "cycle_choose", "irand", "isaw", "rand", "saw", "signal", "sine",
+    "smooth", "square", "tri", "wchoose", "wchoose_by",
 ]

@@ -12,7 +12,7 @@ from uzupy import add, cps, hush, jump_in, note, p, pure, s, saw, silence, xfade
 from uzupy import engine as engine_module
 from uzupy.engine import TICK, Clock, Engine
 from uzupy.outputs import osc
-from uzupy.outputs.superdirt import SuperDirt
+from uzupy.outputs.superdirt import Bus, SuperDirt
 
 
 def decode(data):
@@ -349,6 +349,36 @@ class SuperDirtTest(unittest.TestCase):
         thread.start()
         self.assertTrue(self.output.is_running(2))
         thread.join()
+
+    def test_busses(self):
+        sound_server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.addCleanup(sound_server.close)
+        sound_server.bind(("127.0.0.1", 0))
+        sound_server.settimeout(5)
+        port = sound_server.getsockname()[1]
+        self.output.server = ("127.0.0.1", port)
+        # Before SuperDirt has replied, the numbers are used as they are.
+        self.output._asked = time.monotonic()
+        self.output.send([(1000.0, {"s": "sax", "cutoff": Bus(2)})])
+        self.assertEqual(decode(self.server.recv(65536))[1][0][1]["cutoff"], "c2")
+        self.output.server = ("127.0.0.1", 1)
+
+        def answer():
+            data, sender = self.server.recvfrom(1024)
+            self.assertEqual(osc.parse(data), ("/dirt/handshake", []))
+            reply = ["&serverHostname", "127.0.0.1", "&serverPort", port, "&controlBusIndices", 10, 11, 12]
+            self.server.sendto(osc.message("/dirt/handshake/reply", reply), sender)
+
+        thread = threading.Thread(target=answer)
+        thread.start()
+        self.output.find_busses(2)
+        thread.join()
+        self.output.send([(1000.0, {"s": "sax", "cutoff": Bus(2)})])
+        self.assertEqual(decode(self.server.recv(65536))[1][0][1]["cutoff"], "c12")
+        self.output.set_busses([(1000.0, 2, 300), (1000.0, 3, 0.5)])
+        at, messages = decode(sound_server.recv(65536))
+        self.assertAlmostEqual(at, 1000.0 + self.output.latency, 5)
+        self.assertEqual(messages, [("/c_set", {12: 300.0}), ("/c_set", {10: 0.5})])
 
     def test_only_the_current_output_is_reported(self):
         reports = queue.Queue()

@@ -4,11 +4,12 @@ MINI strings are given to both as they are. EXPR holds (Tidal expression, type, 
 """
 
 from fractions import Fraction
-from math import ceil, floor
 
 from uzupy import *  # noqa: F403
 from uzupy.chords import ARPS
 from uzupy.mini import as_bool, as_note
+
+from .reference import REFERENCE, ticks
 
 CYCLES = 8
 
@@ -37,13 +38,6 @@ NOTES = [
     "c'maj, <e3 g3>*2", "c'maj . e'min g'maj'i",
     "c'maj/2", "[c'maj]/2", "c'<maj min>/2", "<c e>'maj*2", "<c e>'maj'<i 5>*2", "c'maj/2'i", "c(3,8)'maj", "c?'maj'i?",
 ]
-
-
-def ticks(p):
-    """Asks for 1/16 of a cycle at a time, for patterns that change with every query."""
-    return Pattern(
-        lambda b, e: [h for i in range(floor(b * 16), ceil(e * 16)) for h in p.query(Fraction(i, 16), Fraction(i + 1, 16))]
-    )
 
 
 def change(transition, now=Fraction(37, 16)):
@@ -255,4 +249,5 @@ EXPR = [
      lambda: n("c'maj e'min").s("superpiano").room(0.3).arp("up")),
     ('every 2 (arp "converge") $ s "superpiano*2" # note "<c\'min7 f\'maj\'i>"', "C",
      lambda: s("superpiano*2").note("<c'min7 f'maj'i>").every(2, arp("converge"))),
+    *REFERENCE,
 ]

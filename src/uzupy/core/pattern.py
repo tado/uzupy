@@ -7,7 +7,9 @@ The behaviour follows Tidal 1.10 (checked in tests/golden).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Hashable, Iterable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from fractions import Fraction
 from math import floor
 from typing import Any
@@ -64,6 +66,31 @@ class Hap:
 
 
 Query = Callable[[Fraction, Fraction], list[Hap]]
+
+_results: ContextVar[dict[Hashable, Any] | None] = ContextVar("results", default=None)
+
+
+@contextmanager
+def remembering() -> Iterator[None]:
+    """Until the end of the block, remembered() works out each thing only once."""
+    token = _results.set({})
+    try:
+        yield
+    finally:
+        _results.reset(token)
+
+
+def remembered(key: Hashable, make: Callable[[], Any]) -> Any:
+    """For results that take long and are needed many times within one query, such as a whole cycle.
+
+    They are not kept for the next query, because values such as "^name" may have changed by then.
+    """
+    results = _results.get()
+    if results is None:
+        return make()
+    if key not in results:
+        results[key] = make()
+    return results[key]
 
 
 class Pattern:
@@ -131,6 +158,44 @@ class Pattern:
         t = to_time(t)
         return self._time(lambda x: x + t, lambda x: x - t)
 
+    def _focus(self, start: Fraction, stop: Fraction) -> Pattern:
+        """Squeezes one cycle into the given time. The cycles before and after it are still there."""
+        if start == stop:
+            return silence
+        size, c = stop - start, floor(start)
+        return self._time(lambda t: (t - start) / size + c, lambda t: (t - c) * size + start)
+
+    def _zoom(self, start: Any, stop: Any) -> Pattern:
+        """Stretches one part of every cycle to fill the cycle."""
+        start, stop = to_time(start), to_time(stop)
+        size = stop - start
+        if size <= 0:
+            return silence
+
+        def q(b, e):
+            c = floor(b)
+            return self._time(lambda t: (t - c) * size + start + c, lambda t: (t - start - c) / size + c).query(b, e)
+
+        return Pattern(q)._split()
+
+    def _compress(self, start: Any, stop: Any) -> Pattern:
+        """Squeezes every cycle into one part of it, with silence around it."""
+        start, stop = to_time(start), to_time(stop)
+        if not 0 <= start < stop <= 1:
+            return silence
+        return timecat((start, silence), (stop - start, self), (1 - stop, silence))
+
+    def _compress_to(self, start: Fraction, stop: Fraction) -> Pattern:
+        return self._compress(start - floor(start), stop - floor(start))
+
+    def _when(self, test: Callable[[Fraction], bool], changed: Pattern) -> Pattern:
+        """Another pattern in the cycles that pass the test. The test is given the start of the query."""
+        return Pattern(lambda b, e: (changed if test(b) else self).query(b, e))._split()
+
+    def filter_when(self, test: Callable[[Fraction], bool]) -> Pattern:
+        """Keeps only the events whose start passes the test, as in filter_when(lambda t: t >= 4)."""
+        return Pattern(lambda b, e: [h for h in self.query(b, e) if test(h.span[0])])
+
     # ── Flattening patterns of patterns ───────────────
 
     def inner_bind(self, f: Callable[[Any], Pattern]) -> Pattern:
@@ -148,11 +213,17 @@ class Pattern:
 
     def both_bind(self, f: Callable[[Any], Pattern]) -> Pattern:
         """Takes the lengths from the overlap of the outer and inner patterns."""
+        return self._bind_haps(lambda h: f(h.value))
 
+    def squeeze_bind(self, f: Callable[[Any], Pattern]) -> Pattern:
+        """Squeezes one cycle of the inner pattern into each event."""
+        return self._bind_haps(lambda h: f(h.value)._focus(*h.span))
+
+    def _bind_haps(self, f: Callable[[Hap], Pattern]) -> Pattern:
         def q(b, e):
             out = []
             for o in self.query(b, e):
-                for i in f(o.value).query(*o.part):
+                for i in f(o).query(*o.part):
                     w = None
                     if o.whole and i.whole and (w := sect(o.whole, i.whole)) is None:
                         continue
@@ -266,16 +337,17 @@ class Pattern:
 
         return Pattern(q)._split()
 
-    def every(self, n: Any, f: Any) -> Pattern:
-        """Applies f once every n cycles."""
+    def every(self, n: Any, f: Any, offset: Any = 0) -> Pattern:
+        """Applies f once every n cycles.
+
+        every(3, rev) changes cycles 0, 3 and 6. every(3, rev, offset=1) changes 1, 4 and 7, like Tidal's every' 3 1.
+        """
         changed = as_transform(f)(self)
 
-        def each(k):
-            if k <= 0:
-                return self
-            return Pattern(lambda b, e: (changed if floor(b) % k == 0 else self).query(b, e))._split()
+        def each(k, at):
+            return self._when(lambda t: floor(t) % k == at, changed) if k > 0 else self
 
-        return _with_arg(n, each)
+        return _with_arg(n, lambda k: _with_arg(offset, lambda at: each(k, at)))
 
     def iter(self, n: Any) -> Pattern:
         """Starts 1/n of a cycle further into the pattern each cycle, and is back at the start after n cycles.
@@ -312,10 +384,20 @@ class Pattern:
         from ..chords import ARPS
         from ..lookup import look_up
 
-        return _with_arg(mode, lambda name: self._spread(look_up(ARPS, name, "arp mode")))
+        return reify(mode).inner_bind(lambda name: self._spread(look_up(ARPS, name, "arp mode")))
 
     def _spread(self, arrange: Callable[[list], list]) -> Pattern:
-        """Divides the time of each chord between its notes, in the order given by arrange.
+        """Divides the time of each chord between its notes, in the order given by arrange."""
+
+        def one_by_one(start, stop, values):
+            values = arrange(values)
+            step = (stop - start) / max(len(values), 1)
+            return [((start + i * step, start + (i + 1) * step), v) for i, v in enumerate(values)]
+
+        return self._each_chord(one_by_one)
+
+    def _each_chord(self, place: Callable[[Fraction, Fraction, list], list[tuple[Span, Any]]]) -> Pattern:
+        """Gives the notes of each chord a new time. place gets the time of the chord and its values.
 
         A chord is whatever sounds together at a given moment with the same whole, so the
         result does not depend on how long the query is.
@@ -330,10 +412,8 @@ class Pattern:
             for (start, stop), haps in chords.items():
                 cuts = sorted({t for h in haps for t in h.part})
                 for lo, hi in zip(cuts, cuts[1:] or cuts):
-                    values = arrange([h.value for h in haps if h.part[0] <= lo and hi <= h.part[1]])
-                    for i, v in enumerate(values):
-                        step = (stop - start) / len(values)
-                        whole = (start + i * step, start + (i + 1) * step)
+                    values = [h.value for h in haps if h.part[0] <= lo and hi <= h.part[1]]
+                    for whole, v in place(start, stop, values):
                         if (p := sect(whole, (lo, hi))) is not None:
                             out.append(Hap(whole, p, v))
             return out
@@ -430,10 +510,7 @@ class Pattern:
 
     def struct(self, rhythm: Any) -> Pattern:
         """Plays the pattern in the rhythm of a pattern of t and f, as in struct("t f t*2 t(3,8)")."""
-        from ..mini import as_bool, mini
-
-        rhythm = mini(rhythm, as_bool) if isinstance(rhythm, str) else reify(rhythm)
-        return rhythm.combine(self, lambda on, v: (on, v)).filter_values(lambda x: x[0]).fmap(lambda x: x[1])
+        return bools(rhythm).filter_values(bool).combine(self, lambda _, v: v)
 
     def euclid(self, k: Any, n: Any, rotation: Any = 0) -> Pattern:
         """Spreads k repeats of the pattern as evenly as possible over n steps, like bd(3,8,2)."""
@@ -473,7 +550,41 @@ def _with_arg(arg: Any, f: Callable[[Any], Pattern]) -> Pattern:
     """Uses a number as it is, and a string or pattern as an argument that changes over time."""
     if isinstance(arg, (int, float, Fraction)):
         return f(arg)
-    return reify(arg).inner_bind(f)
+    return numbers(arg).inner_bind(f)
+
+
+def _with_args(args: Iterable[Any], f: Callable[..., Pattern]) -> Pattern:
+    """The same for several arguments at once."""
+    first, *rest = args
+    return _with_arg(first, lambda x: _with_args(rest, lambda *xs: f(x, *xs)) if rest else f(x))
+
+
+def unpack(values: tuple) -> tuple | list:
+    """Lets several values be given one by one or as one list."""
+    return values[0] if len(values) == 1 and isinstance(values[0], (list, tuple)) else values
+
+
+def numbers(x: Any) -> Pattern:
+    """Reads a string as numbers. That includes lengths such as q for 1/4."""
+    from ..mini import as_number, mini
+
+    return mini(x, as_number) if isinstance(x, str) else reify(x)
+
+
+def words(x: Any) -> Pattern:
+    """Reads a string as words, even if they look like numbers."""
+    from ..mini import as_word, mini
+
+    return mini(x, as_word) if isinstance(x, str) else reify(x)
+
+
+def bools(x: Any) -> Pattern:
+    """Reads a string as t and f."""
+    from ..mini import as_bool, mini
+
+    if isinstance(x, str):
+        return mini(x, as_bool)
+    return reify(x).fmap(lambda v: as_bool(v) if isinstance(v, str) else bool(v))
 
 
 def _union(op: Callable[[Any, Any], Any]) -> Callable[[Any, Any], Any]:

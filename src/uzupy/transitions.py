@@ -33,11 +33,6 @@ class Transition:
         return f"<transition for {p(self.key)!r}>"
 
 
-def _when(pat: Pattern, test: Callable[[Fraction], bool]) -> Pattern:
-    """Only the events whose start passes the test."""
-    return Pattern(lambda b, e: [h for h in pat.query(b, e) if test(h.span[0])])
-
-
 def _next_cycle(t: Fraction) -> int:
     return floor(t) + 1
 
@@ -146,7 +141,7 @@ def wait_t(transition: Transition, cycles: Any) -> Transition:
 
 def _after(pat: Pattern, t: Fraction) -> Pattern:
     """As in Tidal, starts with the cycle that t is in."""
-    return _when(pat, lambda start: start >= _next_cycle(t - 1))
+    return pat.filter_when(lambda start: start >= _next_cycle(t - 1))
 
 
 # ── Changing the old pattern before it goes ───────────
@@ -203,10 +198,10 @@ def _wash(
         b = a + to_time(cycles_old)
         c = b + to_time(cycles_new)
         return stack(
-            _when(patterns[1], lambda t: t < a),
-            _when(old(now)(patterns[1]), lambda t: a <= t < b),
-            _when(new(patterns[0]), lambda t: b <= t < c),
-            _when(patterns[0], lambda t: t >= c),
+            patterns[1].filter_when(lambda t: t < a),
+            old(now)(patterns[1]).filter_when(lambda t: a <= t < b),
+            new(patterns[0]).filter_when(lambda t: b <= t < c),
+            patterns[0].filter_when(lambda t: t >= c),
         )
 
     return Transition(slot, change)

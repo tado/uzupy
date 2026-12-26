@@ -33,6 +33,10 @@ _STATE = re.compile(r"\^([A-Za-z0-9:._-]+)")
 _WORD_BEFORE_QUOTE = re.compile(_WORD.pattern.replace("'", ""))  # in notes, ' starts a chord
 
 
+_LENGTH = re.compile(r"(-?)(\d+(?:\.\d+)?)?([whqestfx])$")
+_LENGTHS = {"w": 1, "h": 2, "q": 4, "e": 8, "s": 16, "t": 3, "f": 5, "x": 6}
+
+
 def _number(word: str) -> int | float | Fraction | None:
     if _NUMBER.match(word):
         return float(word) if "." in word else int(word)
@@ -52,9 +56,15 @@ def as_word(word: str) -> str:
 
 
 def as_number(word: str) -> Any:
-    if (n := _number(word)) is None:
-        raise ValueError(f"expected a number: {word}")
-    return n
+    """A number, or a length such as q for 1/4 and 3e for 3/8.
+
+    The letters are w (whole), h (half), q (quarter), e (eighth), s (sixteenth), t (third), f (fifth) and x (sixth).
+    """
+    if (n := _number(word)) is not None:
+        return n
+    if m := _LENGTH.match(word):
+        return Fraction(m[2] or 1) / _LENGTHS[m[3]] * (-1 if m[1] else 1)
+    raise ValueError(f"expected a number: {word}")
 
 
 def as_bool(word: str) -> bool:
@@ -305,8 +315,11 @@ def _enumerate(lo: Pattern, hi: Pattern, parser: _Parser, at: int) -> Pattern:
 
 @lru_cache(maxsize=2048)
 def mini(text: str, convert: Callable[[str], Any] = as_auto) -> Pattern:
-    """Turns a mini-notation string into a pattern."""
-    return _Parser(text, convert).parse()
+    """Turns a mini-notation string into a pattern.
+
+    For a rhythm of t and f, write mini("t(3,8)", bool).
+    """
+    return _Parser(text, as_bool if convert is bool else convert).parse()
 
 
 __all__ = ["MiniError", "mini"]

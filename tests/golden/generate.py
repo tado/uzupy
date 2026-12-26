@@ -36,6 +36,7 @@ let r x = show (numerator x) ++ "/" ++ show (denominator x)
     outS k p = out k ('s' :) (p :: Pattern String)
     outN k p = out k (num . unNote) (p :: Pattern Note)
     outB k p = out k show (p :: Pattern Bool)
+    outR k p = out k (num . fromRational) (p :: Pattern Rational)
     -- Asks for 1/16 of a cycle at a time, for patterns that change with every query.
     ticks p = Sound.Tidal.Context.pattern $ \st -> concat [query p st {arc = Arc (i / 16) ((i + 1) / 16)} | i <- map fromIntegral [floor (16 * start (arc st)) .. ceiling (16 * stop (arc st)) - 1 :: Int]]
     new = s "arpy*8" # n "0 .. 7" # room 0.8 # cut 4 # speed 2

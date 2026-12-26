@@ -345,6 +345,14 @@ class Pattern:
         """Applies f to a random half of the events."""
         return self.sometimes_by(0.5, f)
 
+    def often(self, f: Any) -> Pattern:
+        """Applies f to a random 75% of the events."""
+        return self.sometimes_by(0.75, f)
+
+    def rarely(self, f: Any) -> Pattern:
+        """Applies f to a random 25% of the events."""
+        return self.sometimes_by(0.25, f)
+
     def _keep_random(self, test: Callable[[float], bool], seed: int = 0) -> Pattern:
         from .signal import rand
 

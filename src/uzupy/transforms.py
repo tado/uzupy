@@ -65,6 +65,8 @@ arp = _pending("arp")
 degrade_by = _pending("degrade_by")
 sometimes_by = _pending("sometimes_by")
 sometimes = _pending("sometimes")
+often = _pending("often")
+rarely = _pending("rarely")
 add = _pending("add")
 sub = _pending("sub")
 mul = _pending("mul")
@@ -72,5 +74,5 @@ div = _pending("div")
 
 __all__ = [
     "add", "arp", "degrade_by", "div", "early", "every", "fast", "iter", "jux", "late", "mul", "off",
-    "rev", "slow", "sometimes", "sometimes_by", "sub", "superimpose",
+    "often", "rarely", "rev", "slow", "sometimes", "sometimes_by", "sub", "superimpose",
 ]

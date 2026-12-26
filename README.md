@@ -201,7 +201,7 @@ Mind the order: Tidal applies functions from bottom to top, uzupy from top to bo
 
 - **Mini-notation**: `[a b]` `[a, b]` `<a b>` `{a b c}%4` `*` `/` `!` `@` `_` `~` `?` `|` `.` `..` `(3,8,2)` `bd:3`, and note names (`c4` `ef5`)
 - **Chords**: `note("c'maj e'min7")`, with all 134 chord names from Tidal, listed in `src/uzupy/chords.py`. Add `'i` to invert, `'o` to open, `'d1` to drop a note and `'5` to set the number of notes, as in `c'maj'5'i`. For a chord two cycles long, write `[c'maj]/2`
-- **Transforms**: `fast` `slow` `early` `late` `rev` `every` `iter` `off` `superimpose` `jux` `arp` `degrade_by` `sometimes_by` `sometimes`
+- **Transforms**: `fast` `slow` `early` `late` `rev` `every` `iter` `off` `superimpose` `jux` `arp` `degrade_by` `sometimes_by` `sometimes` `often` `rarely`
 - **Combining**: `stack` `cat` `seq` `timecat`, and `set` `add` `sub` `mul` `div`
 - **Continuous signals**: `sine` `cosine` `saw` `isaw` `tri` `square` `rand` `irand`, with `.range()` and `.segment()`
 - **Scales**: `scale("major", "0 .. 7")`, with all 76 scales from Tidal. The names are listed in `src/uzupy/scales.py`

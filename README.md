@@ -226,9 +226,11 @@ If uzupy is not set up there yet, it offers to do so when you run a block, so fo
 
 Mind the order: Tidal applies functions from bottom to top, uzupy from top to bottom.
 
-[`docs/reference.md`](docs/reference.md) lists everything else in the order of Tidal's own reference, together with the few differences.
+[Coming from Tidal](docs/coming-from-tidal.md) lists everything else in the order of Tidal's own reference, together with the few differences.
 
 ## What is included
+
+The [reference](docs/reference.md) describes every function with an example. In short:
 
 - **Mini-notation**: `[a b]` `[a, b]` `<a b>` `{a b c}%4` `*` `/` `!` `@` `_` `~` `?` `|` `.` `..` `(3,8,2)` `bd:3` `^name`, and note names (`c4` `ef5`)
 - **Chords**: `note("c'maj e'min7")`, with all 134 chord names from Tidal, listed in `src/uzupy/chords.py`. Add `'i` to invert, `'o` to open, `'d1` to drop a note and `'5` to set the number of notes, as in `c'maj'5'i`. For a chord two cycles long, write `[c'maj]/2`

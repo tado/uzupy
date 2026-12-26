@@ -5,8 +5,10 @@ import io
 import re
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from uzupy import Pattern
+import uzupy
+from uzupy import Pattern, controls
 from uzupy import engine as engine_module
 from uzupy.engine import Engine
 from uzupy.live import Session
@@ -14,6 +16,7 @@ from uzupy.live import Session
 ROOT = Path(__file__).parent.parent
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 REFERENCE = (ROOT / "docs" / "reference.md").read_text(encoding="utf-8")
+FROM_TIDAL = (ROOT / "docs" / "coming-from-tidal.md").read_text(encoding="utf-8")
 FIRST = (ROOT / "examples" / "first.py").read_text(encoding="utf-8")
 
 
@@ -30,9 +33,10 @@ def blocks(text):
 
 
 def from_tables(text):
-    """The right column of the tables that compare Tidal and uzupy."""
-    for row in re.findall(r"^\| `.*\| (`.*) \|$", text, re.M):
+    """The code in the last column of the tables."""
+    for row in re.findall(r"^\| `.*\| (`.*) \|$", text.replace("\\|", "¦"), re.M):
         for code in re.findall(r"`([^`]+)`", row):
+            code = code.replace("¦", "|")
             if code.startswith("."):
                 code = f"d1 << s('drum*2 sn').n('0 1').note('0 [3,7]'){code}"
             if not code.startswith("how"):
@@ -43,6 +47,10 @@ class DocsTest(unittest.TestCase):
     def setUp(self):
         engine_module.use(Engine(SilentOutput()))
         self.addCleanup(engine_module.use, None)
+        # superdirt(...) in an example must not connect to a SuperDirt that is running on this computer.
+        silent = mock.patch.object(engine_module, "SuperDirt", lambda *args, **kwargs: SilentOutput())
+        silent.start()
+        self.addCleanup(silent.stop)
 
     def run_all(self, code):
         session = Session()
@@ -52,15 +60,58 @@ class DocsTest(unittest.TestCase):
                 self.assertTrue(result["ok"], result.get("error"))
 
     def test_examples(self):
-        for text in (README, REFERENCE):
+        for text in (README, REFERENCE, FROM_TIDAL):
             self.run_all(b for example in re.findall(r"```python\n(.*?)```", text, re.S) for b in blocks(example))
         self.run_all(blocks(FIRST))
 
     def test_tables(self):
-        self.run_all([*from_tables(README), *from_tables(REFERENCE)])
+        self.run_all(code for text in (README, REFERENCE, FROM_TIDAL) for code in from_tables(text))
 
     def test_the_readme_shows_first_py(self):
         self.assertIn(FIRST.strip(), README)
+
+    def test_everything_is_in_the_reference(self):
+        """Add new functions and controls to docs/reference.md, as a heading or in a table of controls."""
+        described = set()
+        for heading in re.findall(r"^### (.*)$", REFERENCE, re.M):
+            described.update(heading.split(", "))
+        for row in re.findall(r"^\| (`.*?) \| ", REFERENCE, re.M):
+            described.update(re.findall(r"`(\w+)`", row))
+        mi = REFERENCE.split("All of the controls:")[1].split("\n## ")[0]
+        described.update(re.findall(r"`(\w+)`", mi))
+        described.update(f"d{i}" for i in range(1, 17))
+        names = {*uzupy.__all__, *(name for name in dir(Pattern) if not name.startswith("_")), "engine"}
+        names -= {*controls.BUSSES, *controls._SUPERFM, "query"}
+        self.assertEqual(sorted(names - described), [])
+
+    def test_the_reference_has_only_real_names(self):
+        names = {*uzupy.__all__, *dir(Pattern)}
+        for heading in re.findall(r"^### ([a-z]\w*(?:, \w+)*)$", REFERENCE, re.M):
+            for name in heading.split(", "):
+                with self.subTest(name):
+                    self.assertIn(name, names)
+        for row in re.findall(r"^\| `(\w+)`(?:, `(\w+)`)? \| ", REFERENCE, re.M):
+            for name in filter(None, row):
+                with self.subTest(name):
+                    self.assertTrue(name in controls.KINDS or name in controls.ALIASES)
+
+    def test_names_of_scales_and_chords(self):
+        listed = REFERENCE.split("### Scales and chords")[1].split("\n## ")[0]
+        listed = set(re.findall(r"`([^`]+)`", listed))
+        self.assertEqual(listed, {*uzupy.scale_list.split(), *uzupy.chord_list.split()})
+        no_bus = re.search(r"needs before the sound starts:\n(.*)\.", REFERENCE)[1]
+        self.assertEqual(set(re.findall(r"`(\w+)`", no_bus)), controls._NO_BUS)
+
+    def test_links(self):
+        for text in (README, REFERENCE, FROM_TIDAL):
+            anchors = [re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#+ (.*)$", text, re.M)]
+            for link in re.findall(r"\]\(#([^)]+)\)", text):
+                with self.subTest(link):
+                    self.assertEqual(anchors.count(link), 1)
+        for file, text in (("README.md", README), ("docs/reference.md", REFERENCE), ("docs/x.md", FROM_TIDAL)):
+            for link in re.findall(r"\]\((?!#|https?:)([^)#]+)", text):
+                with self.subTest(link):
+                    self.assertTrue((ROOT / file).parent.joinpath(link).exists())
 
     def test_names_in_the_readme(self):
         included = README.split("## What is included")[1].split("Not included yet")[0]

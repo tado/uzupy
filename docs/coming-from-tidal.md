@@ -1,0 +1,259 @@
+# Coming from Tidal
+
+This follows the chapters of [Tidal's reference](https://tidalcycles.org/docs/reference/cycles), with the code for Tidal on the left and for uzupy on the right.
+The [uzupy reference](reference.md) describes what each function does.
+A dot at the start means that it is chained to a pattern, as in `s("bd sn").ply(2)`. Every transform also works on its own, as in `jux(ply(2))` or `ply(2)(s("bd sn"))`.
+
+- Names are written with `_` instead of capital letters: `fastGap` is `fast_gap`.
+- Most numbers can be patterns: `.ply("<2 3>")`.
+- Where Tidal takes a list of values or transforms, give them one by one: `.layer(rev, fast(2))`.
+- `iter`, `slice`, `ascii` and `all` have the same names as functions of Python, which they hide after `from uzupy import *`. `all` still works as Python's own with a list, as in `all(x > 0 for x in numbers)`. For the others write `import builtins` and `builtins.iter(...)`.
+
+## Concatenation
+
+| Tidal | uzupy |
+|---|---|
+| `cat [s "bd*2", s "hh*3"]` | `cat(s("bd*2"), s("hh*3"))` |
+| `fastcat [s "bd*2", s "hh*3"]` | `seq(s("bd*2"), s("hh*3"))` or `fastcat(s("bd*2"), s("hh*3"))` |
+| `timeCat [(1, s "bd*4"), (2, s "hh*8")]` | `timecat((1, s("bd*4")), (2, s("hh*8")))` |
+| `randcat [s "bd*2", s "hh*3"]` | `randcat(s("bd*2"), s("hh*3"))` |
+| `wrandcat [(s "bd*2", 5), (s "hh*3", 1)]` | `wrandcat((s("bd*2"), 5), (s("hh*3"), 1))` |
+| `append (s "bd*2") (s "hh*3")` | `s("bd*2").append(s("hh*3"))` |
+| `fastAppend (s "bd*2") (s "hh*3")` | `s("bd*2").fast_append(s("hh*3"))` |
+| `wedge (1/4) (s "bd*2") (s "hh*3")` | `wedge(1/4, s("bd*2"), s("hh*3"))` |
+| `brak $ ...` | `.brak()` |
+| `listToPat [0, 4, 7]` / `fromList [0, 4, 7]` | `seq(0, 4, 7)` / `cat(0, 4, 7)` |
+| `fromMaybes [Just 0, Nothing, Just 2]` | `seq(0, silence, 2)` |
+| `flatpat $ listToPat [[0,4,7],[5,9]]` | `flatpat(seq(pure([0, 4, 7]), pure([5, 9])))` |
+| `run 4` / `scan 4` | `run(4)` / `scan(4)` |
+
+## Accumulation
+
+| Tidal | uzupy |
+|---|---|
+| `overlay (s "bd") (s "hh*4")` / `stack [s "bd", s "hh*4"]` | `overlay(s("bd"), s("hh*4"))` / `stack(s("bd"), s("hh*4"))` |
+| `superimpose (fast 2) $ ...` | `.superimpose(fast(2))` |
+| `layer [rev, fast 2] $ ...` | `.layer(rev, fast(2))` |
+| `s $ steps [("cp","x  x"),("bd","xxxx")]` | `s(steps({"cp": "x  x", "bd": "xxxx"}))` |
+| `iter 4 $ ...` / `iter' 4 $ ...` | `.iter(4)` / `.iter_back(4)` |
+
+## Alteration
+
+| Tidal | uzupy |
+|---|---|
+| `range 1 5 sine` / `rangex 20 2000 sine` | `sine.range(1, 5)` / `sine.rangex(20, 2000)` |
+| `quantise 5 sine` | `sine.quantise(5)` |
+| `degrade $ ...` / `degradeBy 0.9 $ ...` / `unDegradeBy 0.9 $ ...` | `.degrade()` / `.degrade_by(0.9)` / `.undegrade_by(0.9)` |
+| `ply "2 3" $ ...` | `.ply("2 3")` |
+| `plyWith 3 (\|* gain 0.8) $ ...` | `.ply_with(3, mul(gain(0.8)))` |
+| `spaceOut [1, 0.5] $ ...` | `.space_out(1, 0.5)` |
+| `stutter 4 (1/16) $ ...` | `.stutter(4, 1/16)` |
+| `stripe 2 $ ...` / `slowstripe 2 $ ...` | `.stripe(2)` / `.slowstripe(2)` |
+| `palindrome $ ...` | `.palindrome()` |
+| `snowball 3 (overlay) (fast 2) $ ...` | `.snowball(3, overlay, fast(2))` |
+| `soak 4 (hurry 2) $ ...` | `.soak(4, hurry(2))` |
+| `trunc 0.75 $ ...` / `linger 0.25 $ ...` | `.trunc(0.75)` / `.linger(0.25)` |
+| `chunk 4 (hurry 2) $ ...` / `chunk' 4 (hurry 2) $ ...` | `.chunk(4, hurry(2))` / `.chunk_back(4, hurry(2))` |
+| `loopFirst $ ...` / `timeLoop 2 $ ...` | `.loop_first()` / `.time_loop(2)` |
+| `bite 4 "0 2*2" $ ...` | `.bite(4, "0 2*2")` |
+| `ribbon 10 2 $ ...` or `rib 10 2 $ ...` | `.ribbon(10, 2)` or `.rib(10, 2)` |
+| `s $ permstep 8 ["bd","sn"] "0 0.5"` | `s(permstep(8, ["bd", "sn"], "0 0.5"))` |
+| `shuffle 4 $ ...` / `scramble 4 $ ...` | `.shuffle(4)` / `.scramble(4)` |
+| `rot "<1 2>" $ ...` | `.rot("<1 2>")` |
+| `s (step "sn" "x x 12 ")` | `s(step("sn", "x x 12 "))` |
+| `s (step' ["bd","sn"] "0 1 01")` | `s(step(["bd", "sn"], "0 1 01"))` |
+| `lindenmayer 5 "0:1~,1:01" "0"` | `lindenmayer(5, "0:1~,1:01", "0")` |
+| `spread fast [1, 2] $ ...` / `fastspread fast [1, 2] $ ...` | `.spread(fast, 1, 2)` / `.fastspread(fast, 1, 2)` |
+| `spreadf [rev, fast 2] $ ...` or `spread ($) [rev, fast 2] $ ...` | `.spreadf(rev, fast(2))` |
+| `spreadChoose fast [1, 2, 3] $ ...` | `.spread_choose(fast, 1, 2, 3)` |
+| `every 4 (const $ s "hh*8") $ ...` | `.every(4, const(s("hh*8")))` |
+
+## Performance
+
+| Tidal | uzupy |
+|---|---|
+| `resetCycles` / `setCycle 8` | `reset_cycles()` / `set_cycle(8)` |
+| `getnow` | `getnow()` |
+| `setcps 0.6` | `setcps(0.6)` |
+| `d1 $ trigger $ s "bd sn"` | `d1 << s("bd sn").trigger()` |
+| `d1 $ qtrigger $ s "bd sn"` or `d1 $ qt $ s "bd sn"` | `d1 << s("bd sn").qtrigger()` or `d1 << s("bd sn").qt()` |
+| `d1 $ mtrigger 4 $ s "bd sn"` or `d1 $ mt 4 $ s "bd sn"` | `d1 << s("bd sn").mtrigger(4)` or `d1 << s("bd sn").mt(4)` |
+| `d1 $ triggerWith ((/4) . fromIntegral . ceiling . (*4)) $ s "bd"` | `d1 << s("bd").trigger_with(lambda t: round(t * 4) / 4)` |
+| `d1 $ qtrigger $ filterWhen (>=0) $ s "bd sn"` | `d1 << s("bd sn").filter_when(lambda t: t >= 0).qtrigger()` |
+| `all $ hurry 2`, and `all id` to end it | `all(hurry(2))`, and `all(lambda x: x)` to end it |
+| `once $ s "bd"` | `once << s("bd")` |
+
+## Conditions
+
+| Tidal | uzupy |
+|---|---|
+| `every 3 (fast 2) $ ...` / `every' 3 1 (fast 2) $ ...` | `.every(3, fast(2))` / `.every(3, fast(2), offset=1)` |
+| `foldEvery [5, 3] (fast 2) $ ...` | `.fold_every([5, 3], fast(2))` |
+| ``when ((> 1) . (`mod` 4)) rev $ ...`` | `.when(lambda cycle: cycle % 4 > 1, rev)` |
+| `whenT ((< 0.5) . cyclePos) (hurry 2) $ ...` | `.when_t(lambda t: t % 1 < 0.5, hurry(2))` |
+| `whenmod 8 6 rev $ ...` | `.whenmod(8, 6, rev)` |
+| ``ifp ((== 0) . (`mod` 2)) (striate 4) rev $ ...`` | `.ifp(lambda cycle: cycle % 2 == 0, striate(4), rev)` |
+| `while "1 0" (fast 2) $ ...` | `.while_("1 0", fast(2))` |
+| `fix (hurry 2) (s "drum" # n "1") $ ...` | `.fix(hurry(2), s("drum").n(1))` |
+| `unfix (hurry 2) (n "1") $ ...` | `.unfix(hurry(2), n(1))` |
+| `contrast (# crush 4) (# speed 2) (n "1") $ ...` | `.contrast(crush(4), speed(2), n(1))` |
+| `contrastBy (>=) (# crush 4) (# speed 2) (n "2") $ ...` | `.contrast_by(lambda test, value: test >= value, crush(4), speed(2), n(2))` |
+| `fixRange (# crush 4) (pure $ Map.singleton "n" (VN 3, VN 5)) $ ...` | `.fix_range(crush(4), {"n": (3, 5)})` |
+| `chooseBy "0 0.5" ["bd","sn"]` / `wchooseBy "0 0.5" [("bd",1),("sn",3)]` | `choose_by("0 0.5", "bd", "sn")` / `wchoose_by("0 0.5", ("bd", 1), ("sn", 3))` |
+| `select "<0 0.5 1>" [s "bd", s "sn", s "hh"]` | `select("<0 0.5 1>", s("bd"), s("sn"), s("hh"))` |
+| `selectF "<0 0.5>" [rev, hurry 2] $ ...` | `.select_f("<0 0.5>", rev, hurry(2))` |
+| `pickF "<0 1>" [rev, hurry 2] $ ...` | `.pick_f("<0 1>", rev, hurry(2))` |
+| `squeeze "0 1*2" [s "bd sn", s "hh*3"]` | `squeeze("0 1*2", s("bd sn"), s("hh*3"))` |
+| `inhabit [("a", s "bd*2"), ("b", s "sn")] "a b"` | `inhabit({"a": s("bd*2"), "b": s("sn")}, "a b")` |
+| `struct (binary "<22 23>") $ ...` / `struct (binaryN 4 5) $ ...` | `.struct(binary("<22 23>"))` / `.struct(binary_n(4, 5))` |
+| `struct (ascii "abc") $ ...` / `struct (necklace 12 [4, 2]) $ ...` | `.struct(ascii("abc"))` / `.struct(necklace(12, 4, 2))` |
+| `struct (inv "t f") $ ...` | `.struct(inv("t f"))` |
+| `substruct "t t*2" $ ...` / `mask "1 0 1 1" $ ...` | `.substruct("t t*2")` / `.mask("1 0 1 1")` |
+| `sew "t f" (n "0*4") (n "1*8")` | `sew("t f", n("0*4"), n("1*8"))` |
+| `stitch "t f t t" (s "bd") (s "sn")` | `stitch("t f t t", s("bd"), s("sn"))` |
+| `euclid 3 8 $ ...` / `euclidInv 3 8 $ ...` | `.euclid(3, 8)` / `.euclid_inv(3, 8)` |
+| `euclidFull 3 8 (s "bd") (s "hh")` | `s("bd").euclid_full(3, 8, s("hh"))` |
+
+## Time
+
+| Tidal | uzupy |
+|---|---|
+| `fast 2 $ ...` / `slow 2 $ ...` or `sparsity 2 $ ...` | `.fast(2)` / `.slow(2)` |
+| `fastGap 2 $ ...` / `hurry 2 $ ...` | `.fast_gap(2)` / `.hurry(2)` |
+| `fastSqueeze "1 2" $ ...` / `slowSqueeze "1 2" $ ...` | `.fast_squeeze("1 2")` / `.slow_squeeze("1 2")` |
+| `compress (0.25, 0.75) $ ...` / `zoom (0.25, 0.75) $ ...` | `.compress(0.25, 0.75)` / `.zoom(0.25, 0.75)` |
+| `within (0, 0.5) (fast 2) $ ...` | `.within(0, 0.5, fast(2))` |
+| `stretch $ ...` | `.stretch()` |
+| `0.25 <~ (s "bd sn")` or `rotL 0.25 $ s "bd sn"` | `s("bd sn").early(0.25)` |
+| `0.25 ~> (s "bd sn")` or `rotR 0.25 $ s "bd sn"` | `s("bd sn").late(0.25)` |
+| `off "e" (# crush 4) $ ...` | `.off("e", crush(4))` |
+| `press $ ...` / `pressBy "<0 0.25>" $ ...` | `.press()` / `.press_by("<0 0.25>")` |
+| `spin 4 $ ...` | `.spin(4)` |
+| `weave 16 (pan sine) [s "bd sn", s "casio*2"]` | `weave(16, pan(sine), s("bd sn"), s("casio*2"))` |
+| `weaveWith 3 (s "bd*4") [fast 2, chop 4]` | `weave_with(3, s("bd*4"), fast(2), chop(4))` |
+| `tabby 8 (s "bd*8") (s "hh*8")` | `tabby(8, s("bd*8"), s("hh*8"))` |
+| `rolled $ n "[0,4,7]"` / `rolledBy "<1 -0.25>" $ n "[0,4,7]"` | `n("[0,4,7]").rolled()` / `n("[0,4,7]").rolled_by("<1 -0.25>")` |
+| `jux rev $ ...` / `juxBy 0.25 rev $ ...` | `.jux(rev)` / `.jux_by(0.25, rev)` |
+| `swingBy (1/3) 4 $ ...` / `swing 4 $ ...` | `.swing_by(1/3, 4)` / `.swing(4)` |
+| `ghost $ ...` / `ghost' 0.0625 $ ...` | `.ghost()` / `.ghost_by(0.0625)` |
+| `ghostWith (1/16) (\|*\| gain 0.8) $ ...` | `.ghost_with(1/16, mul(gain(0.8)))` |
+| `inside 2 rev $ ...` / `outside 4 rev $ ...` | `.inside(2, rev)` / `.outside(4, rev)` |
+| `echo 4 0.2 0.5 $ ...` / `echoWith 4 (1/8) (\|* speed 2) $ ...` | `.echo(4, 0.2, 0.5)` / `.echo_with(4, 1/8, mul(speed(2)))` |
+
+`stut` and `stutWith` are the old names of `echo` and `echoWith`, and are left out.
+
+**Lengths**: where a number is expected, a string can hold `w` (a whole cycle), `h` (half), `q` (quarter), `e` (eighth), `s` (sixteenth), `t` (third), `f` (fifth) and `x` (sixth), also with a number in front:
+`.off("e", crush(4))`, `.delaytime("[q 3e]")`. In `n` and `note`, `e` and `f` are still the names of notes.
+
+## Harmony and melody
+
+| Tidal | uzupy |
+|---|---|
+| `n (scale "major" "0 .. 7")` | `n(scale("major", "0 .. 7"))` |
+| `scaleList` / `scaleTable` | `scale_list` / `scale_table` |
+| `getScale (scaleTable ++ [("techno", [0,2,3,5])]) "techno" "0 .. 7"` | `get_scale({"techno": [0, 2, 3, 5]})("techno", "0 .. 7")` |
+| `toScale [0,2,7] "0 1 2 3"` | `to_scale([0, 2, 7], "0 1 2 3")` |
+| `chordList` / `chordTable` | `chord_list` / `chord_table` |
+| `arp "<up down>" $ n "c'maj e'min"` | `n("c'maj e'min").arp("<up down>")` |
+| `arpeggiate $ n "c'maj"` or `arpg $ n "c'maj"` | `n("c'maj").arpeggiate()` or `n("c'maj").arpg()` |
+| `# metatune 1` | `.metatune(1)` |
+
+## Samplers and sampling
+
+| Tidal | uzupy |
+|---|---|
+| `# amp 0.5 # accelerate 1 # speed 2 # unit "c"` | `.amp(0.5).accelerate(1).speed(2).unit("c")` |
+| `# timescale 2 # timescalewin 4` | `.timescale(2).timescalewin(4)` |
+| `chop 4 $ ...` / `striate 4 $ ...` / `striateBy 32 (1/16) $ ...` | `.chop(4)` / `.striate(4)` / `.striate_by(32, 1/16)` |
+| `slice 8 "0 2" $ ...` / `splice 8 "0 2" $ ...` | `.slice(8, "0 2")` / `.splice(8, "0 2")` |
+| `randslice 32 $ ...` | `.randslice(32)` |
+| `chew 4 "0 1 [2 1]" $ ...` | `.chew(4, "0 1 [2 1]")` |
+| `loopAt 2 $ chop 4 $ s "breaks125"` | `s("breaks125").chop(4).loop_at(2)` |
+| `smash 3 [2, 3, 4] $ ...` / `smash' 3 [2, 3, 4] $ ...` | `.smash(3, 2, 3, 4)` / `.smash(3, 2, 3, 4, chop=True)` |
+| `segment 4 saw` or `discretise 4 saw` | `saw.segment(4)` |
+| `sig fromRational` | `signal(float)` |
+
+## Randomness
+
+| Tidal | uzupy |
+|---|---|
+| `rand` / `irand 8` / `randrun 8` | `rand` / `irand(8)` / `randrun(8)` |
+| `perlin` / `perlinWith (saw * 4)` | `perlin` / `perlin_with(saw * 4)` |
+| `perlin2 (sine * 4)` / `perlin2With (cosine * 2) (sine * 2)` | `perlin2(sine * 4)` / `perlin2_with(cosine * 2, sine * 2)` |
+| `sometimesBy 0.3 (# speed 2) $ ...` | `.sometimes_by(0.3, speed(2))` |
+| `always` `almostAlways` `often` `sometimes` `rarely` `almostNever` `never` | `always` `almost_always` `often` `sometimes` `rarely` `almost_never` `never` |
+| `someCycles (# speed 2) $ ...` / `someCyclesBy 0.3 (# speed 2) $ ...` | `.some_cycles(speed(2))` / `.some_cycles_by(0.3, speed(2))` |
+| `segment 8 $ choose [0,2,7]` / `cycleChoose [0,2,7]` | `choose(0, 2, 7).segment(8)` / `cycle_choose(0, 2, 7)` |
+| `segment 8 $ wchoose [(0,3),(7,1)]` | `wchoose((0, 3), (7, 1)).segment(8)` |
+| `markovPat 8 1 [[0, 1], [0.5, 0.5]]` | `markov_pat(8, 1, [[0, 1], [0.5, 0.5]])` |
+
+## Composition
+
+```python
+# Tidal: ur 8 "a b:fx" [("a", s "bd*4"), ("b", s "hh*8")] [("fx", hurry 2)]
+d1 << ur(8, "a b:fx", {"a": s("bd*4"), "b": s("hh*8")}, {"fx": hurry(2)})
+
+# Tidal: seqP [(0, 12, s "bd*4"), (4, 8, s "hh*8")]
+d1 << seq_p((0, 12, s("bd*4")), (4, 8, s("hh*8")))
+reset_cycles()
+
+# Tidal: qtrigger $ seqPLoop [(0, 12, s "bd*4"), (4, 8, s "hh*8")]
+d1 << seq_p_loop((0, 12, s("bd*4")), (4, 8, s("hh*8"))).qtrigger()
+```
+
+## Control busses
+
+Most values are fixed when a sound starts. Through a control bus they can change while it is playing.
+The names end in `bus` and `recv`, and the first argument is the number of the bus:
+
+```python
+# Tidal: d1 $ s "superpwm/2" # legato 1 # lpfbus 1 (segment 64 $ range 200 4000 sine)
+d1 << s("superpwm/2").legato(1).lpfbus(1, sine.range(200, 4000).segment(64))
+
+# Another sound takes its filter from the same bus
+d2 << s("supersaw/2").legato(1).lpfrecv(1)
+```
+
+As in Tidal, this is not possible for controls that SuperDirt needs before the sound starts, such as `n`, `note`, `speed`, `gain` and `legato`.
+
+## mi-UGens
+
+All of the parameters for the Mutable Instruments synths and effects are there, together with `lpg`, `verb`, `clouds`, `cloudsblend`, `rings` and `ripples`, which set several at once:
+
+```python
+# Tidal: d1 $ s "plaits*4" # engine "<0 3 7>" # timbre 0.4 # verb 0.5 0.7 0.5 0.1
+d1 << s("plaits*4").engine("<0 3 7>").timbre(0.4).verb(0.5, 0.7, 0.5, 0.1)
+```
+
+They only sound if the UGens and their synths are [installed in SuperCollider](https://tidalcycles.org/docs/reference/mi-ugens-installation).
+`engine` only exists as `.engine(...)` and `ctrl(engine=...)`, because `uzupy.engine` is a module.
+
+## Transitions
+
+| Tidal | uzupy |
+|---|---|
+| `xfade 1 $ s "hh*8"` / `xfadeIn 1 8 $ s "hh*8"` | `xfade(1) << s("hh*8")` / `xfade_in(1, 8) << s("hh*8")` |
+| `clutch 1 $ s "hh*8"` / `clutchIn 1 8 $ s "hh*8"` | `clutch(1) << s("hh*8")` / `clutch_in(1, 8) << s("hh*8")` |
+| `interpolate 1 $ s "hh*8"` / `interpolateIn 1 8 $ s "hh*8"` | `interpolate(1) << s("hh*8")` / `interpolate_in(1, 8) << s("hh*8")` |
+| `anticipate 1 $ s "hh*8"` / `anticipateIn 1 4 $ s "hh*8"` | `anticipate(1) << s("hh*8")` / `anticipate_in(1, 4) << s("hh*8")` |
+| `jump 1 $ s "hh*8"` / `jumpIn 1 2 $ s "hh*8"` | `jump(1) << s("hh*8")` / `jump_in(1, 2) << s("hh*8")` |
+| `jumpIn' 1 2 $ s "hh*8"` / `jumpMod 1 4 $ s "hh*8"` | `jump_in(1, 2, aligned=True) << s("hh*8")` / `jump_mod(1, 4) << s("hh*8")` |
+| `wait 1 2 $ s "hh*8"` / `t1 (waitT (xfadeIn 8) 4) $ s "hh*8"` | `wait(1, 2) << s("hh*8")` / `wait_t(xfade_in(1, 8), 4) << s("hh*8")` |
+| `t1 (wash (fast 2) (# coarse 4) 1 2 3) $ s "hh*8"` | `wash(1, fast(2), coarse(4), 1, 2, 3) << s("hh*8")` |
+| `fadeOut 4 $ ...` / `fadeOutFrom 8 4 $ ...` | `.fade_out(4)` / `.fade_out_from(8, 4)` |
+| `fadeIn 4 $ ...` / `fadeInFrom 8 4 $ ...` | `.fade_in(4)` / `.fade_in_from(8, 4)` |
+| `washIn 1 (fast 2) 4 $ s "hh*8"` / `histpan 1 4 $ s "hh*8"` | `wash_in(1, fast(2), 4) << s("hh*8")` / `histpan(1, 4) << s("hh*8")` |
+
+## Where uzupy differs on purpose
+
+The results are compared with those of the real Tidal in `tests/golden`. These few cases are different:
+
+- `gap` plays sample 0 if `n` is not set, where Tidal plays sample 1.
+- `fix` and the like treat `"drum:1"` the same as `s("drum").n(1)`. In Tidal only one of the two matches.
+- `every` with an offset leaves events that are longer than a cycle as they are. Tidal's `every'` starts them again each cycle.
+- `zoom` also works past the end of the cycle, as in `.zoom(0.75, 1.25)`. In Tidal some of those events come at the wrong time.
+- `chew` keeps the rest of an event that is cut in two, as `bite` does. In Tidal it is silent.
+- `rolled` strums all notes with the same time, also those in `n("0 1, 4 5")`. Tidal leaves these as they are.
+- `ur` and `inhabit` report a name that does not exist. In Tidal it is silent.
+
+Not included: control through MIDI (such as `cF` and `"^23"`), Ableton Link, and Tidal's functions that are not in its reference.

@@ -7,6 +7,10 @@ Uzu language for live coding algorithmic patterns in Python.
 Uzu languages are the family of pattern languages around [TidalCycles](https://tidalcycles.org/), such as [Strudel](https://strudel.cc/).
 In uzupy, Python computes the patterns and [SuperDirt](https://github.com/musikinformatik/SuperDirt) makes the sound.
 
+[![Live coding with uzupy in VS Code](https://img.youtube.com/vi/H4EiYCjV6LA/maxresdefault.jpg)](https://www.youtube.com/watch?v=H4EiYCjV6LA)
+
+▶ [Watch uzupy in action on YouTube](https://www.youtube.com/watch?v=H4EiYCjV6LA)
+
 ```python
 from uzupy import *
 

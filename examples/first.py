@@ -8,7 +8,7 @@ d1 << s("bd*4").gain(1.1)
 
 d2 << (
     s("hh*8")
-    .gain("0.7 1")
+    .gain("1.0 1.3")
     .sometimes_by(0.2, fast(2))
     # .pan(rand)
 )
@@ -24,6 +24,13 @@ d4 << (
     .jux(rev)
 )
 
-d2.silence()
+d5 << (
+    s("supersaw(9, 16)")
+    .note("c3")
+    .add(note(scale("minPent", irand(10))))
+    .lpf(sine.slow(4).range(400, 4000)).resonance(0.3)
+)
+
+d1.silence()
 
 hush()

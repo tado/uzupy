@@ -24,11 +24,7 @@ This is an early, minimal version. See [what is included](#what-is-included) for
 
 [uv](https://docs.astral.sh/uv/) sets up the whole environment. You do not need to install Python yourself.
 
-1. Install uv. On a Mac with Homebrew, run the command below. For other ways, see the [official guide](https://docs.astral.sh/uv/getting-started/installation/).
-
-   ```bash
-   brew install uv
-   ```
+1. Install uv by following the [official documentation](https://docs.astral.sh/uv/getting-started/installation/).
 
 2. Install uzupy. uv also provides Python if needed.
 

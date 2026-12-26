@@ -9,6 +9,7 @@ from functools import lru_cache
 from math import floor
 from typing import Any
 
+from .chords import as_chord, as_modifier, chord
 from .core.pattern import Pattern, euclid, pure, silence, stack, timecat, to_time
 from .core.signal import rand
 
@@ -26,7 +27,8 @@ _RATIO = re.compile(r"-?\d+%\d+$")
 _NOTE = re.compile(r"([a-g])([sfn#]*)(-?\d+)?$")
 _NOTE_PITCH = {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}
 _ACCIDENTAL = {"s": 1, "#": 1, "f": -1, "n": 0}
-_WORD = re.compile(r"-?[A-Za-z0-9](?:[A-Za-z0-9:_'#~%-]|\.(?!\.))*")
+_WORD = re.compile(r"-?[A-Za-z0-9](?:[A-Za-z0-9:_'&#~%-]|\.(?!\.))*")
+_WORD_BEFORE_QUOTE = re.compile(_WORD.pattern.replace("'", ""))  # in notes, ' starts a chord
 
 
 def _number(word: str) -> int | float | Fraction | None:
@@ -167,6 +169,12 @@ class _Parser:
     # ── Steps ─────────────────────────────────────
 
     def step(self) -> _Step:
+        pat = self.part()
+        if self.convert is as_note and self.peek() == "'":
+            pat = self.chord(pat)
+        return _Step(pat)
+
+    def part(self) -> Pattern:
         pat = self.term()
         while True:
             c = self.peek()
@@ -184,22 +192,30 @@ class _Parser:
                 amount = float(m[0]) if m else 0.5
                 pat = pat._keep_random(lambda r, amount=amount: r >= amount, self.new_seed())
             else:
-                return _Step(pat)
+                return pat
 
-    def numbers(self, parse: Callable[[], Any]) -> Any:
-        """Arguments are always read as numbers, whatever the pattern contains."""
-        outer, self.convert = self.convert, as_number
+    def read_as(self, convert: Callable[[str], Any], parse: Callable[[], Any]) -> Any:
+        """Reads one part of the text as something other than the rest of the pattern."""
+        outer, self.convert = self.convert, convert
         try:
             return parse()
         finally:
             self.convert = outer
 
     def number_term(self) -> Pattern:
-        return self.numbers(self.term)
+        return self.read_as(as_number, self.term)
+
+    def chord(self, root: Pattern) -> Pattern:
+        """As in Tidal, *2 and the like belong to the part before them, not to the whole chord."""
+        parts: list[Pattern] = []
+        while self.peek() == "'":
+            self.pos += 1
+            parts.append(self.read_as(as_modifier if parts else as_chord, self.part))
+        return chord(root, *parts)
 
     def euclid(self, pat: Pattern) -> Pattern:
         self.pos += 1
-        args = self.numbers(lambda: self.alternatives(")"))[1]
+        args = self.read_as(as_number, lambda: self.alternatives(")"))[1]
         if len(args) not in (2, 3):
             raise self.fail("expected something like (3,8) or (3,8,2)")
         self.expect(")")
@@ -235,7 +251,10 @@ class _Parser:
                 if size
             ]
             return stack(*pats)
-        m = _WORD.match(self.text, self.pos)
+        if c == "'" and self.convert is as_note:
+            return pure(0)  # 'maj is short for 0'maj
+        word = _WORD if self.convert in (as_word, as_auto) else _WORD_BEFORE_QUOTE
+        m = word.match(self.text, self.pos)
         if not m:
             raise self.fail(f"unexpected '{c}'" if c else "unexpected end of pattern")
         self.pos = m.end()

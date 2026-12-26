@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from difflib import get_close_matches
 from fractions import Fraction
 from typing import Any
 
 from .core.pattern import Pattern, reify
+from .lookup import look_up
 from .mini import as_number, as_word, mini
 
 # Semitones from the root. A few scales use quarter tones.
@@ -102,12 +102,9 @@ def scale(name: Any, steps: Any) -> Pattern:
 
 
 def _note(step: Any, name: str) -> int | float:
-    if name not in SCALES:
-        close = get_close_matches(str(name), SCALES, n=3)
-        raise ValueError(f"there is no scale called {name}" + (f". Did you mean {' or '.join(close)}?" if close else ""))
+    notes = look_up(SCALES, name, "scale")
     if not isinstance(step, (int, float, Fraction)) or step != int(step):
         raise ValueError(f"a scale step must be a whole number: {step!r}")
-    notes = SCALES[name]
     octave, index = divmod(int(step), len(notes))
     return notes[index] + 12 * octave
 

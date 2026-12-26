@@ -6,6 +6,7 @@ from collections import Counter
 from fractions import Fraction
 from pathlib import Path
 
+from uzupy.chords import CHORDS
 from uzupy.mini import as_note, as_number, as_word, mini
 from uzupy.scales import SCALES
 
@@ -73,8 +74,9 @@ class GoldenTest(unittest.TestCase):
             with self.subTest(code):
                 self.check(f"expr {i}", code, make())
 
-    def test_scale_table(self):
-        self.assertEqual({name: list(notes) for name, notes in SCALES.items()}, GOLDEN["scales"])
+    def test_tables(self):
+        for key, table in (("scales", SCALES), ("chords", CHORDS)):
+            self.assertEqual({name: list(notes) for name, notes in table.items()}, GOLDEN[key])
 
 
 if __name__ == "__main__":

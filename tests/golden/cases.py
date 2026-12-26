@@ -4,6 +4,8 @@ MINI strings are given to both as they are. EXPR holds (Tidal expression, type, 
 """
 
 from uzupy import *  # noqa: F403
+from uzupy.chords import ARPS
+from uzupy.mini import as_note
 
 CYCLES = 8
 
@@ -22,7 +24,15 @@ MINI = [
 NUMBERS = [
     "1 2 3", "0 .. 3", "3 .. 0", "0 .. <2 4>", "{0 .. 6}%4", "1 -2 0.5", "-1.5", "[1 2]*2", "0*4 7", "1? 2? 3? 4?",
 ]
-NOTES = ["c e g", "c4 e4 g4", "cs3 ef6 b", "c5 a", "0 c3 12"]
+NOTES = [
+    "c e g", "c4 e4 g4", "cs3 ef6 b", "c5 a", "0 c3 12",
+    "c'maj e'min7", "cs3'm7flat5 -3'min 5.5'major", "'maj", "c'6by9 g4'7f5",
+    "e3'min'i c'maj'ii c'maj'i2", "c'maj'o c'maj'oo c'major'5'o", "c'min7'd1 c'min7'd2 c'maj'd5", "c'maj'5 c'maj'2 c'maj'0",
+    "c'maj'5'i c'maj'i'5 c'maj'o'i c'min7'd1'i", "c'<maj min>", "c'[maj min]", "c'maj'<i o>", "<c e>'maj'[i 5]", "[c e]'maj",
+    "c'maj*2 e'min(3,8)", "c'maj'i(3,8,2)", "c'maj? e'min?", "c'maj*8? g'maj'i*4?0.3", "c'maj ~ e'min@2", "c'maj! <e'min g'maj>",
+    "c'maj, <e3 g3>*2", "c'maj . e'min g'maj'i",
+    "c'maj/2", "[c'maj]/2", "c'<maj min>/2", "<c e>'maj*2", "<c e>'maj'<i 5>*2", "c'maj/2'i", "c(3,8)'maj", "c?'maj'i?",
+]
 
 _b = lambda: s("bd sn [cp hh]")  # noqa: E731
 _B = '(s "bd sn [cp hh]")'
@@ -98,4 +108,14 @@ EXPR = [
      lambda: s("hh*3").note(scale("yu", "{0 1 2 3 4 5 6 7 8 9}%3"))),
     ('s "hh*3" # note (scale "minor" "0 2 4" |+ "<0 5>")', "C",
      lambda: s("hh*3").note(scale("minor", "0 2 4") + "<0 5>")),
+    *((f'arp (pure "{mode}") "c\'min7 [c,e] g\'maj\'5"', "N", lambda mode=mode: mini("c'min7 [c,e] g'maj'5", as_note).arp(mode))
+      for mode in ARPS),
+    ('arp "<up updown pinkyup converge>" "c"', "N", lambda: mini("c", as_note).arp("<up updown pinkyup converge>")),
+    ('arp "<up down>" "c\'maj e\'min"', "N", lambda: mini("c'maj e'min", as_note).arp("<up down>")),
+    ('arp "up down" "c\'min7"', "N", lambda: mini("c'min7", as_note).arp("up down")),
+    ('arp "up" ("[c,e,g]" |+ "[0,12]")', "N", lambda: mini("[c,e,g]", as_note).add("[0,12]").arp("up")),
+    ('arp "up" $ n "c\'maj e\'min" # s "superpiano" # room 0.3', "C",
+     lambda: n("c'maj e'min").s("superpiano").room(0.3).arp("up")),
+    ('every 2 (arp "converge") $ s "superpiano*2" # note "<c\'min7 f\'maj\'i>"', "C",
+     lambda: s("superpiano*2").note("<c'min7 f'maj'i>").every(2, arp("converge"))),
 ]

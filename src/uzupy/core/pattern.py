@@ -288,6 +288,43 @@ class Pattern:
 
         return stack(panned(0.0), as_transform(f)(panned(1.0)))
 
+    def arp(self, mode: Any = "up") -> Pattern:
+        """Plays the notes of a chord one after another within the time of the chord.
+
+        The modes are up, down, updown, downup, up&down, down&up, converge, diverge,
+        disconverge, pinkyup, pinkyupdown, thumbup and thumbupdown.
+        """
+        from ..chords import ARPS
+        from ..lookup import look_up
+
+        return _with_arg(mode, lambda name: self._spread(look_up(ARPS, name, "arp mode")))
+
+    def _spread(self, arrange: Callable[[list], list]) -> Pattern:
+        """Divides the time of each chord between its notes, in the order given by arrange.
+
+        A chord is whatever sounds together at a given moment with the same whole, so the
+        result does not depend on how long the query is.
+        """
+
+        def q(b, e):
+            chords: dict[Span, list[Hap]] = {}
+            for h in self.query(b, e):
+                if h.whole:
+                    chords.setdefault(h.whole, []).append(h)
+            out = []
+            for (start, stop), haps in chords.items():
+                cuts = sorted({t for h in haps for t in h.part})
+                for lo, hi in zip(cuts, cuts[1:] or cuts):
+                    values = arrange([h.value for h in haps if h.part[0] <= lo and hi <= h.part[1]])
+                    for i, v in enumerate(values):
+                        step = (stop - start) / len(values)
+                        whole = (start + i * step, start + (i + 1) * step)
+                        if (p := sect(whole, (lo, hi))) is not None:
+                            out.append(Hap(whole, p, v))
+            return out
+
+        return Pattern(q)
+
     def degrade_by(self, amount: Any) -> Pattern:
         """Randomly drops events. amount is the proportion to drop."""
         return _with_arg(amount, lambda x: self._keep_random(lambda r: r >= x))

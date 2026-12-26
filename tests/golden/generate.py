@@ -17,6 +17,7 @@ HEADER = r"""
 import Prelude hiding ((<*), (*>))
 import Sound.Tidal.Context
 import Data.Ratio
+import qualified Sound.Tidal.Chords as Chords
 import qualified Data.Map as M
 :{
 let r x = show (numerator x) ++ "/" ++ show (denominator x)
@@ -46,13 +47,16 @@ def main():
     lines += [f'outD "number {i}" "{m}"' for i, m in enumerate(NUMBERS)]
     lines += [f'outN "note {i}" "{m}"' for i, m in enumerate(NOTES)]
     lines += [f'out{kind} "expr {i}" ({code})' for i, (code, kind, _) in enumerate(EXPR)]
-    scale_table = r'mapM_ (\(n, x) -> putStrLn (concat ["SCALE\t", n, "\t", show x])) (scaleTable :: [(String, [Double])])'
+    tables = [
+        rf'mapM_ (\(n, x) -> putStrLn (concat ["{kind}\t", n, "\t", show x])) ({table} :: [(String, [Double])])'
+        for kind, table in (("SCALE", "scaleTable"), ("CHORD", "Chords.chordTable"))
+    ]
     run = subprocess.run(
-        ["ghci", "-v0", "-ignore-dot-ghci", "-package", "tidal"],
-        input=HEADER + "\n".join([*lines, scale_table]) + "\n", capture_output=True, text=True, timeout=100,
+        ["ghci", "-v0", "-ignore-dot-ghci", "-package", "tidal", "-package", "tidal-core"],
+        input=HEADER + "\n".join([*lines, *tables]) + "\n", capture_output=True, text=True, timeout=100,
     )
     latest = subprocess.run(["ghc-pkg", "latest", "tidal"], capture_output=True, text=True)
-    data, scales, version = {}, {}, latest.stdout.strip().removeprefix("tidal-")
+    data, scales, chords, version = {}, {}, {}, latest.stdout.strip().removeprefix("tidal-")
     for line in run.stdout.splitlines():
         head, *rest = line.split("\t")
         if head == "EV":
@@ -64,9 +68,12 @@ def main():
             data.setdefault(key, []).append([whole, part, value])
         elif head == "SCALE":
             scales[rest[0]] = json.loads(rest[1])
+        elif head == "CHORD":
+            chords[rest[0]] = json.loads(rest[1])
     if run.stderr:
         print(run.stderr[:3000])
-    OUT.write_text(json.dumps({"tidal": version, "cycles": CYCLES, "scales": scales, "events": data}, ensure_ascii=False))
+    result = {"tidal": version, "cycles": CYCLES, "scales": scales, "chords": chords, "events": data}
+    OUT.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
     print(f"Tidal {version}: {len(data)} of {len(lines)} cases have events -> {OUT.name}")
 
 

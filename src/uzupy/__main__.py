@@ -2,11 +2,15 @@
 
 import argparse
 import code
+import sys
 
 from . import __version__, editor, live
 
 
 def main() -> None:
+    # 日本語を書けない出力（英語版 Windows のパイプなど）でも、落ちずに続ける。
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(
         prog="uzupy", description="何も付けずに実行すると、対話モードになります。"
     )

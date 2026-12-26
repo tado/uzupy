@@ -1,0 +1,48 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu, windows, macos]
+        python: ["3.12", "3.15"]
+    defaults:
+      run:
+        shell: bash
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: 本体のテスト
+        run: uv run --locked python -m unittest -v
+
+      - name: VS Code 拡張のテスト
+        if: ${{ !cancelled() }}
+        run: node --test tests/vscode/*.test.js
+
+      - name: README の手順で入れて動かす
+        if: ${{ !cancelled() }}
+        run: |
+          uv tool install .
+          uzupy="$(uv tool dir --bin)/uzupy"
+          "$uzupy" --version
+          echo '{"id": 1, "code": "print(s(\"bd sn\").jux(rev))"}' | "$uzupy" --stdio | tee reply.txt
+          grep -q '"ok": true' reply.txt

@@ -144,6 +144,23 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(len(self.out.events), count)
 
 
+class RealTimeTest(unittest.TestCase):
+    def test_rhythm_is_even(self):
+        """本物の時計で動かしても、送る時刻の間隔が揺れない。"""
+        out = FakeOutput()
+        engine = Engine(out, Clock(1.0))
+        engine.play(1, s("hh*32"))
+        end = time.perf_counter() + 2
+        while time.perf_counter() < end:
+            engine.tick()
+            time.sleep(TICK)
+        start = out.events[0][0]
+        errors = sorted(t - start - i / 32 for i, (t, _) in enumerate(out.events))
+        # たまたま OS に待たされた回は除き、いつも揺れていないかを見る。
+        spread = errors[len(errors) * 9 // 10] - errors[len(errors) // 10]
+        self.assertLess(spread, 0.002)
+
+
 class SuperDirtTest(unittest.TestCase):
     def setUp(self):
         self.server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -177,6 +194,19 @@ class SuperDirtTest(unittest.TestCase):
     def test_not_running(self):
         self.assertFalse(self.output.is_running(0.05))
 
+    def test_keeps_sending_while_superdirt_is_down(self):
+        self.server.close()
+        for _ in range(20):
+            self.output.send([(time.time(), {"s": "bd"})])
+            time.sleep(0.005)
+        self.assertFalse(self.output.is_running(0.05))
+        again = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.addCleanup(again.close)
+        again.bind(("127.0.0.1", self.port))
+        again.settimeout(5)
+        self.output.send([(time.time(), {"s": "cp"})])
+        self.assertEqual(decode(again.recv(65536))[1][0][1]["s"], "cp")
+
     def test_running(self):
         def answer():
             data, sender = self.server.recvfrom(1024)
@@ -191,11 +221,15 @@ class SuperDirtTest(unittest.TestCase):
         reports = queue.Queue()
         engine = Engine(FakeOutput(), report=reports.put)
         engine._thread = threading.current_thread()  # 動作中とみなす
-        for port in (1, 2):
+        # 閉じたポートだと OS によってはすぐ失敗するので、返事をしない相手を使う。
+        silent = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        silent.bind(("127.0.0.1", 0))
+        self.addCleanup(silent.close)
+        for port in (self.port, silent.getsockname()[1]):
             output = SuperDirt(port=port)
             self.addCleanup(output._socket.close)
             engine.connect(output)
-        self.assertIn(":2)", reports.get(timeout=3))
+        self.assertIn(f":{port})", reports.get(timeout=3))
         time.sleep(0.1)
         self.assertTrue(reports.empty())
 
@@ -209,7 +243,7 @@ class LiveTest(unittest.TestCase):
         server.settimeout(5)
         self.addCleanup(server.close)
         process = subprocess.Popen(
-            [sys.executable, "-m", "uzupy", "--stdio"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
+            [sys.executable, "-m", "uzupy", "--stdio"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8"
         )
         self.addCleanup(process.stdout.close)
         self.addCleanup(process.wait)

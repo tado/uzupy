@@ -69,7 +69,7 @@ test('uzupy を使う uv プロジェクトを、上へたどって探す', (t) 
 test('uv を PATH か標準の場所から探す', (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'uzupy-'));
   t.after(() => fs.rmSync(home, { recursive: true }));
-  const uv = path.join(home, '.local', 'bin', 'uv');
+  const uv = path.join(home, '.local', 'bin', process.platform === 'win32' ? 'uv.exe' : 'uv');
   fs.mkdirSync(path.dirname(uv), { recursive: true });
   fs.writeFileSync(uv, '');
   assert.strictEqual(findUv('', { PATH: '/nowhere' }, home), uv);

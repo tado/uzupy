@@ -10,7 +10,7 @@ from uzupy.mini import as_note, as_number, as_word, mini
 
 from .golden.cases import CYCLES, EXPR, MINI, NOTES, NUMBERS
 
-GOLDEN = json.loads((Path(__file__).parent / "golden" / "tidal.json").read_text())
+GOLDEN = json.loads((Path(__file__).parent / "golden" / "tidal.json").read_text(encoding="utf-8"))
 
 
 # サイクルをまたぐイベントの「途中から」の断片だけ、Tidal と whole の表し方が違うもの。

@@ -1,6 +1,6 @@
 {
   "name": "uzupy",
-  "displayName": "uzupy",
+  "displayName": "uzupy for VS Code",
   "description": "Run uzupy live coding blocks with Control+Enter",
   "version": "0.2.0",
   "publisher": "tadokoro",

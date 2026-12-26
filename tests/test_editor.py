@@ -27,6 +27,17 @@ class EditorTest(unittest.TestCase):
                 packed = {n.removeprefix("extension/") for n in z.namelist() if n.startswith("extension/")}
         self.assertEqual(packed, {p.name for p in editor.SOURCE.iterdir()})
 
+    def test_icon(self):
+        """VS Code needs a square PNG of at least 128 pixels."""
+        extension = json.loads((editor.SOURCE / "package.json").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as directory:
+            with zipfile.ZipFile(editor.build_vsix(Path(directory))) as z:
+                data = z.read(f"extension/{extension['icon']}")
+        self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
+        width, height = int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+        self.assertEqual(width, height)
+        self.assertGreaterEqual(width, 128)
+
     def test_runs_the_code_command(self):
         """Puts a code command in place, laid out like the real one, and checks its arguments."""
         with tempfile.TemporaryDirectory() as directory:

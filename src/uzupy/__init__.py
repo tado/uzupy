@@ -1,4 +1,4 @@
-"""uzupy: live coding in Python, in the style of TidalCycles and Strudel."""
+"""Uzu language for live coding algorithmic patterns in Python."""
 
 from . import controls as _controls
 from . import engine as _engine_module

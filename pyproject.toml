@@ -1,7 +1,7 @@
 [project]
 name = "uzupy"
 version = "0.2.0"
-description = "Live coding in Python, in the style of TidalCycles and Strudel"
+description = "Uzu language for live coding algorithmic patterns in Python"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "GPL-3.0-or-later"

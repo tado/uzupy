@@ -2,8 +2,10 @@
 
 [![test](https://github.com/tado/uzupy/actions/workflows/test.yml/badge.svg)](https://github.com/tado/uzupy/actions/workflows/test.yml)
 
-A library for live coding music in Python, in the style of TidalCycles and Strudel.
-Python computes the patterns and [SuperDirt](https://github.com/musikinformatik/SuperDirt) makes the sound.
+Uzu language for live coding algorithmic patterns in Python.
+
+Uzu languages are the family of pattern languages around [TidalCycles](https://tidalcycles.org/), such as [Strudel](https://strudel.cc/).
+In uzupy, Python computes the patterns and [SuperDirt](https://github.com/musikinformatik/SuperDirt) makes the sound.
 
 ```python
 from uzupy import *

@@ -124,10 +124,11 @@ setcps(125 / 60 / 4)
 
 d1 << s("bd*4").gain(1.1)
 
+# Rarely: doubles a random quarter of the hi-hats
 d2 << (
     s("hh*8")
     .gain("1.0 1.3")
-    .sometimes_by(0.2, fast(2))
+    .rarely(fast(2))
     # .pan(rand)
 )
 
@@ -155,13 +156,23 @@ d5 << (
 )
 
 # Arpeggio: arp plays the notes of each chord one after another
+# Often: moves a random three quarters of them up an octave
 d6 << (
     s("superpwm*4")
     .note(chords)
-    .add(note(12))
     .arp("<up down converge updown>")
+    .often(add(note(12)))
     .gain(0.9)
     .room(0.4).size(0.8)
+)
+
+# Iter: the right side starts 1/16 further into the pattern each cycle,
+# so it drifts against the left and is back in step after 16 cycles
+d7 << (
+    s("hc(7,16)")
+    .n("0 3 5 2")
+    .gain(0.9)
+    .jux(iter(16))
 )
 
 d1.silence()

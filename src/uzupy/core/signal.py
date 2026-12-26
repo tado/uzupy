@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from fractions import Fraction
+from itertools import accumulate
 from math import floor, pi, sin
 from typing import Any, Callable
 
-from .pattern import Hap, Pattern, _with_arg
+from .pattern import Hap, Pattern, _with_arg, pure, silence
 
 
 def signal(f: Callable[[Fraction], Any]) -> Pattern:
@@ -43,4 +44,43 @@ def irand(n: Any) -> Pattern:
     return _with_arg(n, lambda k: rand.fmap(lambda r: floor(r * k)))
 
 
-__all__ = ["cosine", "irand", "isaw", "rand", "saw", "signal", "sine", "square", "tri"]
+def choose(*options: Any) -> Pattern:
+    """Picks one of the options at random. Each option is a single value, not mini-notation.
+
+    Like rand, this changes all the time, so say when to pick: s(choose("bd", "sn").segment(8)),
+    or use it to add to a pattern: s("arpy*8").n(choose(0, 2, 7)).
+    """
+    if len(options) == 1 and isinstance(options[0], (list, tuple)):
+        raise TypeError('give the options one by one, as in choose("bd", "sn") or choose(*names)')
+    if not options:
+        return silence
+    return rand.fmap(lambda r: options[floor(r * len(options))])
+
+
+def cycle_choose(*options: Any) -> Pattern:
+    """Like choose, but picks once per cycle. Tidal's cycleChoose."""
+    return choose(*options).segment(1)
+
+
+def wchoose(*options: Any) -> Pattern:
+    """Like choose, but takes (option, weight) pairs, as in wchoose(("bd", 3), ("sn", 1)).
+
+    An option with twice the weight is picked twice as often. The weights can be patterns.
+    """
+    if not all(isinstance(o, tuple) and len(o) == 2 for o in options):
+        raise TypeError('give each option with its weight, as in wchoose(("bd", 3), ("sn", 1))')
+    weights = pure(())
+    for _, weight in options:
+        weights = weights.combine(weight, lambda ws, w: (*ws, w), "both")
+
+    def pick(r, ws):
+        bounds = list(accumulate(ws))
+        return next((i for i, bound in enumerate(bounds) if bound > r * bounds[-1]), None)
+
+    picked = rand.combine(weights, pick).filter_values(lambda i: i is not None)
+    return picked.fmap(lambda i: options[i][0])
+
+
+__all__ = [
+    "choose", "cosine", "cycle_choose", "irand", "isaw", "rand", "saw", "signal", "sine", "square", "tri", "wchoose",
+]

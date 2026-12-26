@@ -199,6 +199,9 @@ If uzupy is not set up there yet, it offers to do so when you run a block, so fo
 | `# lpf (range 400 8000 sine)` | `.lpf(sine.range(400, 8000))` |
 | `# note (scale "yu" "0 .. 4")` | `.note(scale("yu", "0 .. 4"))` |
 | `arp "<up down>" $ n "c'maj e'min7" # s "superpiano"` | `n("c'maj e'min7").s("superpiano").arp("<up down>")` |
+| `s (segment 8 $ choose ["bd","sn"])` | `s(choose("bd", "sn").segment(8))` |
+| `# n (cycleChoose [0,2,7])` | `.n(cycle_choose(0, 2, 7))` |
+| `# n (wchoose [(0,3),(2,1)])` | `.n(wchoose((0, 3), (2, 1)))` |
 | `# pF "myparam" 0.3` | `.ctrl(myparam=0.3)` |
 | `jux rev $ ...` | `.jux(rev)` |
 | `jux (iter 16) $ ...` | `.jux(iter(16))` |
@@ -217,6 +220,7 @@ Mind the order: Tidal applies functions from bottom to top, uzupy from top to bo
 - **Transforms**: `fast` `slow` `early` `late` `rev` `every` `iter` `off` `superimpose` `jux` `arp` `chop` `gap` `degrade_by` `sometimes_by` `sometimes` `often` `rarely`
 - **Combining**: `stack` `cat` `seq` `timecat`, and `set` `add` `sub` `mul` `div`
 - **Continuous signals**: `sine` `cosine` `saw` `isaw` `tri` `square` `rand` `irand`, with `.range()` and `.segment()`
+- **Random choice**: `choose` `cycle_choose` `wchoose`. Each option is a single value. To pick from a Python list, write `choose(*names)`
 - **Scales**: `scale("major", "0 .. 7")`, with all 76 scales from Tidal. The names are listed in `src/uzupy/scales.py`
 - **Playing**: `d1` to `d12`, `.silence()` `.mute()` `.unmute()`, and `hush()` `setcps()` `superdirt(port=...)`
 - **Controls**: listed in `src/uzupy/controls.py`. Send anything else with `.ctrl(name=value)`

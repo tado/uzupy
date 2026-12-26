@@ -23,9 +23,11 @@ def _reify(value: Any, kind: str) -> Pattern:
 
 def _control(name: str, kind: str = "number") -> Callable[[Any], Pattern]:
     KINDS[name] = kind
+    convert = _CONVERT[kind]
 
     def control(value: Any) -> Pattern:
-        return _reify(value, kind).fmap(lambda v: {name: v})
+        # A pattern may still hold words, as in note(choose("c", "e")).
+        return _reify(value, kind).fmap(lambda v: {name: convert(v) if isinstance(v, str) else v})
 
     control.__name__ = control.__qualname__ = name
     control.__doc__ = f"The {name} control."

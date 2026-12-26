@@ -46,12 +46,13 @@ def main():
     lines += [f'outD "number {i}" "{m}"' for i, m in enumerate(NUMBERS)]
     lines += [f'outN "note {i}" "{m}"' for i, m in enumerate(NOTES)]
     lines += [f'out{kind} "expr {i}" ({code})' for i, (code, kind, _) in enumerate(EXPR)]
+    scale_table = r'mapM_ (\(n, x) -> putStrLn (concat ["SCALE\t", n, "\t", show x])) (scaleTable :: [(String, [Double])])'
     run = subprocess.run(
         ["ghci", "-v0", "-ignore-dot-ghci", "-package", "tidal"],
-        input=HEADER + "\n".join(lines) + "\n", capture_output=True, text=True, timeout=100,
+        input=HEADER + "\n".join([*lines, scale_table]) + "\n", capture_output=True, text=True, timeout=100,
     )
     latest = subprocess.run(["ghc-pkg", "latest", "tidal"], capture_output=True, text=True)
-    data, version = {}, latest.stdout.strip().removeprefix("tidal-")
+    data, scales, version = {}, {}, latest.stdout.strip().removeprefix("tidal-")
     for line in run.stdout.splitlines():
         head, *rest = line.split("\t")
         if head == "EV":
@@ -61,9 +62,11 @@ def main():
             else:
                 value = atom(values[0])
             data.setdefault(key, []).append([whole, part, value])
+        elif head == "SCALE":
+            scales[rest[0]] = json.loads(rest[1])
     if run.stderr:
         print(run.stderr[:3000])
-    OUT.write_text(json.dumps({"tidal": version, "cycles": CYCLES, "events": data}, ensure_ascii=False))
+    OUT.write_text(json.dumps({"tidal": version, "cycles": CYCLES, "scales": scales, "events": data}, ensure_ascii=False))
     print(f"Tidal {version}: {len(data)} of {len(lines)} cases have events -> {OUT.name}")
 
 

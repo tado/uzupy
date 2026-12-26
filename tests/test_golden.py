@@ -7,6 +7,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from uzupy.mini import as_note, as_number, as_word, mini
+from uzupy.scales import SCALES
 
 from .golden.cases import CYCLES, EXPR, MINI, NOTES, NUMBERS
 
@@ -71,6 +72,9 @@ class GoldenTest(unittest.TestCase):
         for i, (code, _, make) in enumerate(EXPR):
             with self.subTest(code):
                 self.check(f"expr {i}", code, make())
+
+    def test_scale_table(self):
+        self.assertEqual({name: list(notes) for name, notes in SCALES.items()}, GOLDEN["scales"])
 
 
 if __name__ == "__main__":

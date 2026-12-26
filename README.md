@@ -98,6 +98,7 @@ installed with `uv tool install`.
 | `\|+ note "0 7"` | `.add(note("0 7"))` |
 | `\|+\| note "0 7"` / `+\| note "0 7"` | `.add(note("0 7"), how="both")` / `how="right"` |
 | `# lpf (range 400 8000 sine)` | `.lpf(sine.range(400, 8000))` |
+| `# note (scale "yu" "0 .. 4")` | `.note(scale("yu", "0 .. 4"))` |
 | `# pF "myparam" 0.3` | `.ctrl(myparam=0.3)` |
 | `jux rev $ ...` | `.jux(rev)` |
 | `every 3 (rev . fast 2) $ ...` | `.every(3, fast(2).rev())` |
@@ -113,6 +114,7 @@ Mind the order: Tidal applies functions from bottom to top, uzupy from top to bo
 - **Transforms**: `fast` `slow` `early` `late` `rev` `every` `off` `superimpose` `jux` `degrade_by` `sometimes_by` `sometimes`
 - **Combining**: `stack` `cat` `seq` `timecat`, and `set` `add` `sub` `mul` `div`
 - **Continuous signals**: `sine` `cosine` `saw` `isaw` `tri` `square` `rand` `irand`, with `.range()` and `.segment()`
+- **Scales**: `scale("major", "0 .. 7")`, with all 76 scales from Tidal. The names are listed in `src/uzupy/scales.py`
 - **Playing**: `d1` to `d12`, `.silence()` `.mute()` `.unmute()`, and `hush()` `setcps()` `superdirt(port=...)`
 - **Controls**: listed in `src/uzupy/controls.py`. Send anything else with `.ctrl(name=value)`
 
@@ -126,6 +128,7 @@ Not included yet: chords in the mini-notation (`c'maj`), other transforms such a
 src/uzupy/
 ├── core/          time, events and patterns, continuous signals and randomness
 ├── mini.py        the mini-notation parser
+├── scales.py      scale and the table of scales
 ├── controls.py    s, note, room and so on
 ├── transforms.py  lets you pass rev or fast(2) as an argument, as in jux(rev)
 ├── engine.py      the clock and scheduler, d1 to d12

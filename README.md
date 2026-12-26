@@ -161,6 +161,20 @@ After changing the extension, reinstall it with `uv run uzupy vscode` and reload
 `tests/golden/tidal.json` holds events returned by the real Tidal. uzupy is checked against them, including the random functions.
 After adding cases, regenerate it with `uv run python -m tests.golden.generate` (needs ghci and Tidal).
 
+## Credits
+
+uzupy builds on [TidalCycles](https://tidalcycles.org/) by Alex McLean and contributors, and parts of it are derived
+from the [Tidal source code](https://codeberg.org/uzu/tidal) (version 1.10, GPL-3.0-or-later):
+
+- **Scales** (`src/uzupy/scales.py`): the table of names and notes, taken from Tidal's `Scales.hs`, copyright lvm (Mauro) and contributors
+- **Chords** (`src/uzupy/chords.py`): the table of names and notes, taken from Tidal's `Chords.hs`, and the chord modifiers
+- **Random functions** (`src/uzupy/core/signal.py`): a port of Tidal's formula, so that they give the same values
+- **Patterns, transforms, `arp` and the mini-notation**: written in Python to behave like Tidal, with its source as a reference
+
+The sound comes from [SuperDirt](https://github.com/musikinformatik/SuperDirt), a separate program that you install yourself.
+
 ## License
 
-GPL-3.0-or-later
+GPL-3.0-or-later, the same license as Tidal. See [LICENSE](LICENSE) for the full text.
+
+The license covers the code of uzupy, not the music you make with it.

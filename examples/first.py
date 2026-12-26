@@ -38,7 +38,7 @@ d5 << (
 
 # Arpeggio: arp plays the notes of each chord one after another
 d6 << (
-    s("supermandolin*4")
+    s("superpwm*4")
     .note(chords)
     .add(note(12))
     .arp("<up down converge updown>")

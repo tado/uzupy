@@ -9,9 +9,9 @@ d1 << s("bd*4").gain(1.1)
 # Rarely: doubles a random quarter of the hi-hats
 d2 << (
     s("hh*8")
-    .gain("1.0 1.3")
+    .gain("1.2 1.4")
     .rarely(fast(2))
-    # .pan(rand)
+    .pan(rand)
 )
 
 d3 << s("~ cp").room(0.3).size(0.8)
@@ -51,10 +51,11 @@ d6 << (
 # Iter: the right side starts 1/16 further into the pattern each cycle,
 # so it drifts against the left and is back in step after 16 cycles
 d7 << (
-    s("hc(7,16)")
+    s("arpy(7,16,1)")
     .n("0 3 5 2")
-    .gain(0.9)
+    .gain(1.0)
     .jux(iter(16))
+    .lpf(rand.range(200, 8000)).resonance(0.2)
 )
 
 d1.silence()

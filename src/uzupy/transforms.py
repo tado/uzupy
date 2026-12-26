@@ -64,6 +64,9 @@ jux = _pending("jux")
 arp = _pending("arp")
 chop = _pending("chop")
 gap = _pending("gap")
+struct = _pending("struct")
+euclid = _pending("euclid")
+distrib = _pending("distrib")
 degrade_by = _pending("degrade_by")
 sometimes_by = _pending("sometimes_by")
 sometimes = _pending("sometimes")
@@ -73,9 +76,16 @@ add = _pending("add")
 sub = _pending("sub")
 mul = _pending("mul")
 div = _pending("div")
+mod = _pending("mod")
+keep = _pending("keep")
+fade_in = _pending("fade_in")
+fade_in_from = _pending("fade_in_from")
+fade_out = _pending("fade_out")
+fade_out_from = _pending("fade_out_from")
 
 __all__ = [
-    "add", "arp", "chop", "degrade_by", "div", "early", "every", "fast", "gap", "iter", "jux",
-    "late", "mul", "off", "often", "rarely", "rev", "slow", "sometimes", "sometimes_by", "sub",
-    "superimpose",
+    "add", "arp", "chop", "degrade_by", "distrib", "div", "early", "euclid", "every", "fade_in",
+    "fade_in_from", "fade_out", "fade_out_from", "fast", "gap", "iter", "jux", "keep", "late",
+    "mod", "mul", "off", "often", "rarely", "rev", "slow", "sometimes", "sometimes_by", "struct",
+    "sub", "superimpose",
 ]

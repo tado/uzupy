@@ -8,7 +8,8 @@ import threading
 import time
 import unittest
 
-from uzupy import add, hush, note, pure, s, silence  # noqa: F401
+from uzupy import add, cps, hush, jump_in, note, p, pure, s, saw, silence, xfade_in  # noqa: F401
+from uzupy import engine as engine_module
 from uzupy.engine import TICK, Clock, Engine
 from uzupy.outputs import osc
 from uzupy.outputs.superdirt import SuperDirt
@@ -162,6 +163,117 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(len(self.out.events), count)
 
 
+    def test_names_and_orbits(self):
+        for key in (1, 12, 13, 1234, "romeo"):
+            self.engine.play(key, s("bd"))
+        self.engine.tick()
+        self.assertEqual([v.get("orbit") for _, v in self.out.events], [0, 11, None, None, None])
+        self.assertEqual([repr(p(x)) for x in (1, "1", p(16), 17, "a b")], ["<d1>", "<d1>", "<d16>", "<p(17)>", "<p('a b')>"])
+        with self.assertRaises(TypeError):
+            p(1.5)
+        self.engine._patterns["romeo"] = s("hh*8").fmap(lambda v: 1 / 0)
+        self.run_for(0.2)
+        self.assertEqual(self.reports, ["p('romeo'): ZeroDivisionError: division by zero"])
+
+    def test_once(self):
+        self.run_for(0.37)
+        self.engine.set_cps(0.5)
+        self.engine.once(s("trump ~ cp"))
+        self.assertEqual(self.played(), [(0.35, "trump"), (round(0.35 + 4 / 3, 6), "cp")])
+        self.assertEqual({k: v for k, v in self.out.events[0][1].items() if k != "delta"}, {"cps": 0.5, "cycle": 0.0, "s": "trump"})
+        self.run_for(3)
+        self.assertEqual(len(self.out.events), 2)
+        with self.assertRaises(TypeError):
+            self.engine.once(pure(3))
+        # The cycle is picked at random.
+        self.out.events.clear()
+        for _ in range(60):
+            self.engine.once(s("<a b c>"))
+        self.assertEqual({v["s"] for _, v in self.out.events}, {"a", "b", "c"})
+
+    def test_panic_comes_after_everything_already_sent(self):
+        before = engine_module._engine
+        engine_module.use(self.engine)
+        self.addCleanup(engine_module.use, before)
+        self.engine.play(1, s("bd*32"))
+        self.run_for(1)
+        engine_module.panic()
+        self.run_for(1)
+        sounds = self.played()
+        self.assertEqual([name for _, name in sounds].count("superpanic"), 1)
+        self.assertEqual(max(sounds)[1], "superpanic")
+
+    def test_tempo_in_a_pattern(self):
+        self.engine.play(1, s("bd*4").cps("<1 2 0.5>"))
+        self.engine.play(2, s("hh*8"))
+        self.run_for(6)
+        for name, step in (("bd", 4), ("hh", 8)):
+            sent = [(t - 1100, v) for t, v in self.out.events if v["s"] == name]
+            self.assertEqual([v["cycle"] for _, v in sent], [i / step for i in range(len(sent))])
+            self.assertGreater(sent[-1][1]["cycle"], 4)
+            for (t0, v0), (t1, _) in zip(sent, sent[1:]):
+                tempo = (1, 2, 0.5)[int(v0["cycle"]) % 3]
+                self.assertAlmostEqual(t1 - t0, 1 / step / tempo, places=6)
+                self.assertAlmostEqual(v0["delta"], 1 / step / tempo, places=6)
+        self.assertEqual(self.reports, [])
+
+    def test_tempo_alone_makes_no_sound(self):
+        self.engine.play(1, s("bd*4"))
+        self.engine.play(2, cps(saw.slow(8) + 0.5).segment(16))
+        self.run_for(4)
+        self.assertEqual({v["s"] for _, v in self.out.events}, {"bd"})
+        times = [t for t, _ in self.played()]
+        gaps = [b - a for a, b in zip(times, times[1:])]
+        self.assertEqual(gaps, sorted(gaps, reverse=True))
+        self.engine.play(2, silence)
+        self.engine.once(cps(3))
+        self.assertEqual(self.engine.clock.cps, 3)
+        self.engine.play(2, s("hh*8").cps(0))
+        self.run_for(1)
+        self.assertEqual(self.reports, ["d2: ValueError: the tempo must be greater than 0"])
+        self.assertEqual(self.engine.clock.cps, 3)
+
+    def test_transitions(self):
+        self.engine.play(1, s("bd*4"))
+        self.run_for(1.5)
+        change = jump_in(1, 2, aligned=True).change
+        self.engine.play(1, s("hh*4"), change)
+        self.run_for(4)
+        names = {}
+        for t, name in self.played():
+            names.setdefault(int(t), set()).add(name)
+        self.assertEqual([names[i] for i in range(5)], [{"bd"}] * 4 + [{"hh"}])
+        self.assertEqual(self.engine.clock.cps, 1)
+
+        # A new transition starts from the pattern as it was written, not from the end of the last one.
+        self.out.events.clear()
+        start = self.time - 100
+        self.engine.play(1, s("cp*4"), xfade_in(1, 4).change)
+        self.run_for(5)
+        levels = {name: [(t, v["gain"]) for t, v in self.out.events if v["s"] == name] for name in ("hh", "cp")}
+        for name, rising in (("hh", False), ("cp", True)):
+            gains = [g for _, g in levels[name]]
+            self.assertEqual(gains, sorted(gains, reverse=not rising))
+        for (t, quiet), (_, loud) in zip(levels["hh"], levels["cp"]):
+            self.assertAlmostEqual(quiet**4 + loud**4, 1, places=6)
+            if t - 1100 > start + 4.1:
+                self.assertEqual(loud, 1)
+
+    def test_transition_mistakes_and_empty_slots(self):
+        self.engine.play(1, s("bd*4"))
+        for wrong in (lambda: self.engine.play(1, s("cp"), xfade_in(1, 0).change), lambda: self.engine.play(1, pure(1), jump_in(1, 0).change)):
+            with self.assertRaises((TypeError, ValueError)):
+                wrong()
+        self.engine.play(2, s("hh*4"), xfade_in(2, 2).change)  # from silence
+        self.run_for(1)
+        self.assertEqual({name for _, name in self.played()}, {"bd", "hh"})
+        self.engine.hush()
+        self.out.events.clear()
+        self.engine.play(1, s("sn*4"), xfade_in(1, 2).change)  # hush counts as silence
+        self.run_for(1)
+        self.assertEqual({name for _, name in self.played()}, {"sn"})
+
+
 class RealTimeTest(unittest.TestCase):
     def test_rhythm_is_even(self):
         """With the real clock, the times sent are evenly spaced."""
@@ -308,7 +420,10 @@ class LiveTest(unittest.TestCase):
         self.assertIn("Grüße ♪", logs)
         self.assertIn("(0>1) | s: 'bd', n: 3", logs)
         self.assertTrue(run("    d2 << kick")["ok"])
-        self.assertTrue(run("hush()")["ok"])
+        self.assertTrue(run('p("drums") << s("cp*8")\nxfade_in("drums", 2) << s("arpy*8").n(count("steps"))\nonce << s("trump")')["ok"])
+        self.assertTrue(run('draw_line("a b*2 d")')["ok"])
+        self.assertTrue(any(line.startswith("|a-bbd-|a-bbd-") for line in logs))
+        self.assertTrue(run("hush()\npanic()")["ok"])
 
 
 if __name__ == "__main__":

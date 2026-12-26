@@ -6,6 +6,7 @@ output with the time each should sound. The output is what plays them exactly on
 
 from __future__ import annotations
 
+import random
 import sys
 import threading
 import time
@@ -14,11 +15,17 @@ from fractions import Fraction
 from math import floor
 from typing import Any
 
-from .core.pattern import Hap, Pattern, reify, silence
+from .core.pattern import Hap, Pattern, pure, reify, silence
+from .core.state import Stateful
 from .outputs.superdirt import SuperDirt
 
 TICK = 0.05
 DEFAULT_CPS = 0.5625  # Tidal's default
+HISTORY = 32  # how many earlier patterns of each slot are kept for transitions
+_ORBITS = 12  # d1 to d12 each have an orbit of their own, as in Tidal
+
+Key = int | str  # d1 is 1, and p("drums") is "drums"
+Change = Callable[[Fraction, list[Pattern]], Pattern]
 
 
 class Clock:
@@ -36,7 +43,9 @@ class Clock:
 
     def set_cps(self, cps: float, cycle: float) -> None:
         """Changes the tempo from the given cycle on."""
-        self._time, self._cycle, self.cps = self.time_at(cycle), cycle, cps
+        if not cps > 0:
+            raise ValueError("the tempo must be greater than 0")
+        self._time, self._cycle, self.cps = self.time_at(cycle), cycle, float(cps)
 
 
 def _report(message: str) -> None:
@@ -56,37 +65,59 @@ class Engine:
         self.report = report
         self._wall = wall
         self._lock = threading.RLock()
-        self._patterns: dict[int, Pattern] = {}
-        self._muted: set[int] = set()
-        self._errors: dict[int, str] = {}
+        self._patterns: dict[Key, Pattern] = {}
+        self._history: dict[Key, list[Pattern]] = {}  # as they were written, the newest first
+        self._muted: set[Key] = set()
+        self._errors: dict[Key, str] = {}
         self._position = Fraction(0)
         self._thread: threading.Thread | None = None
 
     # ── Playing ───────────────────────────────────────
 
-    def play(self, number: int, pattern: Any) -> None:
-        """Swaps in a pattern. If it has a mistake, raises and keeps the previous one playing."""
-        pattern = reify(pattern)
-        begin = Fraction(floor(self._position))
-        for hap in pattern.query(begin, begin + 1):
+    def play(self, key: Key, pattern: Any, change: Change | None = None) -> None:
+        """Swaps in a pattern. If it has a mistake, raises and keeps the previous one playing.
+
+        change makes a transition. It is given the current cycle and the patterns of this slot,
+        the newest first, and returns what to play.
+        """
+        history = [reify(pattern), *self._history.get(key, [silence] if change else [])][:HISTORY]
+        now = self._position
+        playing = change(now, history) if change else history[0]
+        begin = Fraction(floor(now))
+        for p in (history[0], playing):
+            for hap in p.query(begin, begin + 1):
+                _check(hap)
+        with self._lock:
+            self._patterns[key], self._history[key] = playing, history
+            self._errors.pop(key, None)
+
+    def once(self, pattern: Any) -> None:
+        """Plays one cycle right away. As in Tidal it is a random one, so that ? and rand vary."""
+        haps = [h for h in reify(pattern)._early(random.randrange(8192)).query(Fraction(0), Fraction(1)) if h.has_onset()]
+        for hap in haps:
             _check(hap)
         with self._lock:
-            self._patterns[number] = pattern
-            self._errors.pop(number, None)
+            self._errors.pop("once", None)
+            clock = Clock(self.clock.cps, self.clock.now)
+            events = self._events([("once", h) for h in haps], clock)
+            if clock.cps != self.clock.cps:
+                self.set_cps(clock.cps)
+        if events:
+            self.output.send(events)
 
     def hush(self) -> None:
         with self._lock:
+            for key in self._patterns:
+                self._history[key] = [silence, *self._history.get(key, [])][:HISTORY]
             self._patterns.clear()
 
-    def mute(self, number: int, on: bool) -> None:
+    def mute(self, key: Key, on: bool) -> None:
         with self._lock:
-            (self._muted.add if on else self._muted.discard)(number)
+            (self._muted.add if on else self._muted.discard)(key)
 
     def set_cps(self, cps: float) -> None:
-        if not cps > 0:
-            raise ValueError("the tempo must be greater than 0")
         with self._lock:
-            self.clock.set_cps(float(cps), float(self._position))
+            self.clock.set_cps(cps, float(self._position))
 
     # ── Scheduler ─────────────────────────────────────
 
@@ -146,40 +177,47 @@ class Engine:
             if end <= begin:
                 return
             self._position = end
-            offset = self._wall() - now
-            events = []
-            for number, pattern in self._patterns.items():
-                if number in self._muted:
+            haps = []
+            for key, pattern in self._patterns.items():
+                if key in self._muted:
                     continue
                 try:
-                    events += self._events(number, pattern, begin, end, offset)
+                    haps += [(key, h) for h in pattern.query(begin, end) if h.has_onset()]
                 except Exception as e:
-                    self._report_once(number, e)
+                    self._report_once(key, e)
+            events = self._events(haps, clock)
         if events:
             self.output.send(events)
 
-    def _events(self, number, pattern, begin, end, offset):
-        out, clock = [], self.clock
-        for hap in pattern.query(begin, end):
-            if not hap.has_onset():
-                continue
-            _check(hap)
-            start, stop = map(float, hap.whole)
-            value = {
-                "cps": clock.cps,
-                "cycle": start,
-                "delta": (stop - start) / clock.cps,
-                "orbit": number - 1,
-                **hap.value,
-            }
-            nudge = float(value.pop("nudge", 0))
-            out.append((clock.time_at(start) + offset + nudge, value))
+    def _events(self, haps: list[tuple[Key, Hap]], clock: Clock) -> list[tuple[float, dict[str, Any]]]:
+        """Works out what to send, in the order of the sound, since counters and the tempo depend on it."""
+        out, offset = [], self._wall() - clock.now()
+        for key, hap in sorted(haps, key=lambda x: x[1].whole[0]):
+            try:
+                _check(hap)
+                start, stop = map(float, hap.whole)
+                sound: dict[str, Any] = {}
+                for name, v in hap.value.items():
+                    v = v.advance() if isinstance(v, Stateful) else v
+                    sound.update(v if isinstance(v, dict) else {name: v})
+                if "cps" in sound:
+                    clock.set_cps(sound["cps"], start)
+                    if len(sound) == 1:  # only there to change the tempo
+                        continue
+                value = {"cps": clock.cps, "cycle": start, "delta": (stop - start) / clock.cps}
+                if isinstance(key, int) and 1 <= key <= _ORBITS:
+                    value["orbit"] = key - 1
+                value.update(sound)
+                nudge = float(value.pop("nudge", 0))
+                out.append((clock.time_at(start) + offset + nudge, value))
+            except Exception as e:
+                self._report_once(key, e)
         return out
 
-    def _report_once(self, number: int, error: Exception) -> None:
-        text = f"d{number}: {type(error).__name__}: {error}"
-        if self._errors.get(number) != text:
-            self._errors[number] = text
+    def _report_once(self, key: Key, error: Exception) -> None:
+        text = f"{key if key == 'once' else repr(Slot(key))[1:-1]}: {type(error).__name__}: {error}"
+        if self._errors.get(key) != text:
+            self._errors[key] = text
             self.report(text)
 
 
@@ -216,35 +254,67 @@ def use(new: Engine) -> None:
 
 
 class Slot:
-    """Used as in d1 << s("bd sn")."""
+    """Used as in d1 << s("bd sn") and p("drums") << s("bd sn")."""
 
-    def __init__(self, number: int):
-        self.number = number
+    def __init__(self, key: Key):
+        self.key = key
 
     def __lshift__(self, pattern: Any) -> None:
-        engine().play(self.number, pattern)
+        engine().play(self.key, pattern)
 
     def silence(self) -> None:
         """Stops it."""
-        engine().play(self.number, silence)
+        engine().play(self.key, silence)
 
     def mute(self) -> None:
         """Silences it for now."""
-        engine().mute(self.number, True)
+        engine().mute(self.key, True)
 
     def unmute(self) -> None:
-        engine().mute(self.number, False)
+        engine().mute(self.key, False)
 
     def __repr__(self) -> str:
-        return f"<d{self.number}>"
+        return f"<d{self.key}>" if self.key in range(1, _SLOTS + 1) else f"<p({self.key!r})>"
 
 
-d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12 = (Slot(i) for i in range(1, 13))
+_SLOTS = 16
+d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, d16 = map(Slot, range(1, _SLOTS + 1))
+
+
+def p(name: Any) -> Slot:
+    """A slot with any name or number, as in p("drums") << s("bd sn"). p(1) is the same as d1."""
+    if isinstance(name, Slot):
+        return name
+    if isinstance(name, str) and name.isdecimal():
+        return Slot(int(name))
+    if isinstance(name, (int, str)):
+        return Slot(name)
+    raise TypeError(f'expected a name or a number, as in p("drums"): {name!r}')
+
+
+class _Once:
+    """Plays one cycle of a pattern right away, as in once << s("trump")."""
+
+    def __lshift__(self, pattern: Any) -> None:
+        engine().once(pattern)
+
+    def __repr__(self) -> str:
+        return "<once>"
+
+
+once = _Once()
 
 
 def hush() -> None:
     """Stops everything."""
     engine().hush()
+
+
+def panic() -> None:
+    """Stops everything, including the sounds that are still ringing in SuperDirt."""
+    hush()
+    # A little later than now, so that it comes after the events that were already sent.
+    once << pure({"s": "superpanic", "nudge": 2 * TICK})
 
 
 def setcps(cps: float) -> None:
@@ -257,4 +327,4 @@ def superdirt(host: str = "127.0.0.1", port: int = 57120, latency: float = 0.2) 
     engine().connect(SuperDirt(host, port, latency))
 
 
-__all__ = [*(f"d{i}" for i in range(1, 13)), "hush", "setcps", "superdirt"]
+__all__ = [*(f"d{i}" for i in range(1, _SLOTS + 1)), "hush", "once", "p", "panic", "setcps", "superdirt"]

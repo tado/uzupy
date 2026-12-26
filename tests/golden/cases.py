@@ -3,9 +3,12 @@
 MINI strings are given to both as they are. EXPR holds (Tidal expression, type, uzupy expression).
 """
 
+from fractions import Fraction
+from math import ceil, floor
+
 from uzupy import *  # noqa: F403
 from uzupy.chords import ARPS
-from uzupy.mini import as_note
+from uzupy.mini import as_bool, as_note
 
 CYCLES = 8
 
@@ -19,7 +22,8 @@ MINI = [
     "bd(<3 5>,8)", "bd(3,8,<0 2>)", "bd(-3,8)", "bd([3,5],8)", "[bd sn](3,8)", "<bd sn>(3,8,1)",
     "bd(3,8)?", "bd:3 sn:1", "bd . sn sn . hh hh hh", "bd sn . cp", "bd? sn", "bd*8?", "bd*8?0.3",
     "bd*4? sn*4?", "[bd sn cp hh]?", "bd? | sn", "bd | sn | cp", "[bd | sn | cp]*4", "bd [sn | cp]? hh*3?",
-    "808 909:2", "bd.x sn_y", "",
+    "808 909:2", "bd.x sn_y", "", "bd(9,8)", "bd(-9,8)", "bd*4%2", "[bd*4%2]", "[bd*3 . hh:2*2] . hh*4 cp",
+    "[bd*4, [arpy:1,arpy:2](5,8)]", "[bd*4|hh*12|cp*2]", "{bd*2, hh*4, bd hh 808:4}", "p p a e i o ~",
 ]
 NUMBERS = [
     "1 2 3", "0 .. 3", "3 .. 0", "0 .. <2 4>", "{0 .. 6}%4", "1 -2 0.5", "-1.5", "[1 2]*2", "0*4 7", "1? 2? 3? 4?",
@@ -33,6 +37,21 @@ NOTES = [
     "c'maj, <e3 g3>*2", "c'maj . e'min g'maj'i",
     "c'maj/2", "[c'maj]/2", "c'<maj min>/2", "<c e>'maj*2", "<c e>'maj'<i 5>*2", "c'maj/2'i", "c(3,8)'maj", "c?'maj'i?",
 ]
+
+
+def ticks(p):
+    """Asks for 1/16 of a cycle at a time, for patterns that change with every query."""
+    return Pattern(
+        lambda b, e: [h for i in range(floor(b * 16), ceil(e * 16)) for h in p.query(Fraction(i, 16), Fraction(i + 1, 16))]
+    )
+
+
+def change(transition, now=Fraction(37, 16)):
+    """What a transition plays, with the patterns called new and old in generate.py."""
+    new = s("arpy*8").n("0 .. 7").room(0.8).cut(4).speed(2)
+    old = s("bd(3,8) <sn cp>").n(4).gain(0.5).cut(1).crush(4)
+    return ticks(transition.change(now, [new, old]))
+
 
 _b = lambda: s("bd sn [cp hh]")  # noqa: E731
 _B = '(s "bd sn [cp hh]")'
@@ -92,6 +111,45 @@ EXPR = [
     ('gap "<2 5 0>" $ s "bd [sn cp]" # n 0', "C", lambda: s("bd [sn cp]").n(0).gap("<2 5 0>")),
     ('gap "4 8" $ s "bd*3" # n 0', "C", lambda: s("bd*3").n(0).gap("4 8")),
     ('gap (-4) $ s "bd"', "C", lambda: s("bd").gap(-4)),
+    (f"euclid 3 8 {_B}", "C", lambda: _b().euclid(3, 8)),
+    ('euclid "<3 -5>" "[8 16]/2" $ s "bd"', "C", lambda: s("bd").euclid("<3 -5>", "[8 16]/2")),
+    ('euclidOff 5 8 "<0 2>" $ s "<bd sn>"', "C", lambda: s("<bd sn>").euclid(5, 8, "<0 2>")),
+    ('distrib [9,16] $ s "east:2"', "C", lambda: s("east:2").distrib(9, 16)),
+    ('distrib [5,9,16] $ s "bd sn"', "C", lambda: s("bd sn").distrib(5, 9, 16)),
+    ('distrib [9,16,5] $ s "bd"', "C", lambda: s("bd").distrib(9, 16, 5)),
+    ('distrib ["<3 5>",9,"16 11"] $ s "bd/2"', "C", lambda: s("bd/2").distrib("<3 5>", 9, "16 11")),
+    ('distrib [3] $ s "bd"', "C", lambda: s("bd").distrib(3)),
+    ('"t f [t f] <t f>"', "B", lambda: mini("t f [t f] <t f>", as_bool)),
+    ('"t(7,12,3) f(3,8)"', "B", lambda: mini("t(7,12,3) f(3,8)", as_bool)),
+    ('"[t f](-3,8,<1 2>)"', "B", lambda: mini("[t f](-3,8,<1 2>)", as_bool)),
+    ('struct "t f t*2 t(3,8,2)" $ s "<bd sn>" # n "0 1"', "C", lambda: s("<bd sn>").n("0 1").struct("t f t*2 t(3,8,2)")),
+    ('struct "f(3,8) t?" $ s "bd/3"', "C", lambda: s("bd/3").struct("f(3,8) t?")),
+    ('ticks $ fadeOut 6 $ s "hh*8"', "C", lambda: ticks(s("hh*8").fade_out(6))),
+    ('ticks $ fadeOutFrom 1.5 4 $ s "hh*8"', "C", lambda: ticks(s("hh*8").fade_out_from(1.5, 4))),
+    ('ticks $ fadeIn 6 $ s "hh*8"', "C", lambda: ticks(s("hh*8").fade_in(6))),
+    ('ticks $ fadeInFrom 2 4 $ s "hh*8"', "C", lambda: ticks(s("hh*8").fade_in_from(2, 4))),
+    ("ticks $ T.xfadeIn 4 (37/16) [new, old]", "C", lambda: change(xfade(1))),
+    ("ticks $ T.xfadeIn 1.5 (37/16) [new, old]", "C", lambda: change(xfade_in(1, 1.5))),
+    ("ticks $ T.clutch (37/16) [new, old]", "C", lambda: change(clutch(1))),
+    ("ticks $ T.clutchIn 5 (37/16) [new, old]", "C", lambda: change(clutch_in(1, 5))),
+    ("ticks $ T.interpolate (37/16) [new, old]", "C", lambda: change(interpolate(1))),
+    ("ticks $ T.interpolateIn 2 (37/16) [new, old]", "C", lambda: change(interpolate_in(1, 2))),
+    ("ticks $ T.jump (37/16) [new, old]", "C", lambda: change(jump(1))),
+    ("ticks $ T.jumpIn 2 (37/16) [new, old]", "C", lambda: change(jump_in(1, 2))),
+    ("ticks $ T.jumpIn' 2 (37/16) [new, old]", "C", lambda: change(jump_in(1, 2, aligned=True))),
+    ("ticks $ T.jumpIn' 2 3 [new, old]", "C", lambda: change(jump_in(1, 2, aligned=True), Fraction(3))),
+    ("ticks $ T.jumpMod 4 (37/16) [new, old]", "C", lambda: change(jump_mod(1, 4))),
+    ("ticks $ T.jumpMod 4 3 [new, old]", "C", lambda: change(jump_mod(1, 4), Fraction(3))),
+    ("ticks $ T.wait 3 (37/16) [new, old]", "C", lambda: change(wait(1, 3))),
+    ("ticks $ T.wait 3 2 [new, old]", "C", lambda: change(wait(1, 3), Fraction(2))),
+    ("ticks $ T.waitT (T.xfadeIn 2) 3 (37/16) [new, old]", "C", lambda: change(wait_t(xfade_in(1, 2), 3))),
+    ("ticks $ T.waitT T.clutch 2 (37/16) [new, old]", "C", lambda: change(wait_t(clutch(1), 2))),
+    ("ticks $ T.wash rev (fast 2) 1 2 1.5 (37/16) [new, old]", "C", lambda: change(wash(1, rev, fast(2), 1, 2, 1.5))),
+    ("ticks $ T.washIn (fast 2) 2 (37/16) [new, old]", "C", lambda: change(wash_in(1, fast(2), 2))),
+    ("ticks $ T.anticipate (37/16) [new, old]", "C", lambda: change(anticipate(1))),
+    ("ticks $ T.anticipateIn 4 (37/16) [new, old]", "C", lambda: change(anticipate_in(1, 4))),
+    ("ticks $ T.histpan 4 (37/16) [new, old]", "C", lambda: change(histpan(1, 4))),
+    ("ticks $ T.histpan 1 (37/16) [new, old]", "C", lambda: change(histpan(1, 1))),
     ('every 2 (gap 8) $ s "bd sn" # n 0 # begin 0.25 # end 0.75', "C",
      lambda: s("bd sn").n(0).begin(0.25).end(0.75).every(2, gap(8))),
     ('degradeBy 0.3 $ s "hh*16"', "C", lambda: s("hh*16").degrade_by(0.3)),
@@ -126,6 +184,28 @@ EXPR = [
      lambda: s("bd*2").up("0 12").legato(0.5).hpf(200).vowel("a e")),
     ('"1 2 3" + "10 20"', "D", lambda: mini("1 2 3").add("10 20", how="both")),
     ('"1 2 3" |+ "10 20"', "D", lambda: mini("1 2 3") + "10 20"),
+    ('"5 7 -7.5" |% "3 2"', "D", lambda: mini("5 7 -7.5") % "3 2"),
+    ('"5 7" |%| "3 2 4"', "D", lambda: mini("5 7").mod("3 2 4", how="both")),
+    ('"5 7" %| "3 2 4"', "D", lambda: mini("5 7").mod("3 2 4", how="right")),
+    ('"2 3" |< "4 5 6"', "D", lambda: mini("2 3").keep("4 5 6")),
+    ('"2 3" |<| "4 5 6"', "D", lambda: mini("2 3").keep("4 5 6", how="both")),
+    ('"2 3" <| "4 5 6"', "D", lambda: mini("2 3").keep("4 5 6", how="right")),
+    ('"2 3" >| "4 5 6"', "D", lambda: mini("2 3").set("4 5 6", how="right")),
+    ('s "a" # n 3 |< n 1 |< room "2 3"', "C", lambda: s("a").n(3).keep(n(1)).keep(room("2 3"))),
+    ('s "a b" # n "5 6" |% n 4', "C", lambda: s("a b").n("5 6").mod(n(4))),
+    ("run 4", "D", lambda: run(4)),
+    ('run "<4 8 0>"', "D", lambda: run("<4 8 0>")),
+    ('run "4 3"', "D", lambda: run("4 3")),
+    ("slow 2 $ fmap (* 7) $ run 8", "D", lambda: (run(8) * 7).slow(2)),
+    ('segment 16 $ smooth "0 1 0.5 1"', "D", lambda: smooth("0 1 0.5 1").segment(16)),
+    ('segment 8 $ smooth "0 ~ 4 [1 2]"', "D", lambda: smooth("0 ~ 4 [1 2]").segment(8)),
+    ('segment 4 $ smooth "[0,3] <1 5>"', "D", lambda: smooth("[0,3] <1 5>").segment(4)),
+    ('s "bd*4" # pan (slow 4 $ smooth "0 1 0.5 1")', "C", lambda: s("bd*4").pan(smooth("0 1 0.5 1").slow(4))),
+    ('s "bd*8" # pan cosine # speed (sine + 0.5)', "C", lambda: s("bd*8").pan(cosine).speed(sine + 0.5)),
+    ('s "bd*8" # pan (cat [square, sine])', "C", lambda: s("bd*8").pan(cat(square, sine))),
+    ('s "superpiano*3" # midinote "60 c5 67"', "C", lambda: s("superpiano*3").midinote("60 c5 67")),
+    ('s "supersaw" # att 0.1 # rel 1 # tremr 3 # tremdp 0.5 # phasr 2 # phasdp 0.7', "C",
+     lambda: s("supersaw").att(0.1).rel(1).tremr(3).tremdp(0.5).phasr(2).phasdp(0.7)),
     ("segment 4 (range 1 5 saw)", "D", lambda: saw.range(1, 5).segment(4)),
     ("segment 4 tri", "D", lambda: tri.segment(4)),
     ("segment 4 square", "D", lambda: square.segment(4)),

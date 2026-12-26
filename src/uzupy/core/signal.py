@@ -7,7 +7,7 @@ from itertools import accumulate
 from math import floor, pi, sin
 from typing import Any, Callable
 
-from .pattern import Hap, Pattern, _with_arg, pure, silence
+from .pattern import Hap, Pattern, _with_arg, pure, reify, silence
 
 
 def signal(f: Callable[[Fraction], Any]) -> Pattern:
@@ -21,6 +21,28 @@ saw = signal(lambda t: float(t % 1))
 isaw = signal(lambda t: 1 - float(t % 1))
 tri = signal(lambda t: float(2 * (t % 1) if t % 1 < Fraction(1, 2) else 2 - 2 * (t % 1)))
 square = signal(lambda t: 0 if t % 1 < Fraction(1, 2) else 1)
+
+
+
+def smooth(pat: Any) -> Pattern:
+    """Glides from each number of a pattern to the next: pan(smooth("0 1 0.5 1").slow(4))."""
+    pat = reify(pat)
+
+    def at(t):
+        return min(pat.query(t, t), key=lambda h: h.span, default=None)
+
+    def q(b, e):
+        middle = (b + e) / 2
+        now = at(middle)
+        if now is None:
+            return []
+        (start, stop), value = now.span, now.value
+        if (following := at(stop)) is not None and stop > start:
+            value += (following.value - value) * float((middle - start) / (stop - start))
+        return [Hap((b, e), (b, e), value)]
+
+    return Pattern(q)
+
 
 _RANGE = 2**29
 
@@ -82,5 +104,6 @@ def wchoose(*options: Any) -> Pattern:
 
 
 __all__ = [
-    "choose", "cosine", "cycle_choose", "irand", "isaw", "rand", "saw", "signal", "sine", "square", "tri", "wchoose",
+    "choose", "cosine", "cycle_choose", "irand", "isaw", "rand", "saw", "signal", "sine",
+    "smooth", "square", "tri", "wchoose",
 ]

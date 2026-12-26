@@ -210,20 +210,36 @@ If uzupy is not set up there yet, it offers to do so when you run a block, so fo
 | `every 3 (# room 0.9) $ ...` | `.every(3, room(0.9))` |
 | `off 0.125 (\|+ note 12) $ ...` | `.off(1/8, add(note(12)))` |
 | `n ("0 1" + "<0 3>")` | `n(mini("0 1") + "<0 3>")` |
+| `\|% n 4` / `\|< n 4` | `.mod(n(4))` / `.keep(n(4))` |
+| `euclid 3 8 $ ...` / `euclidOff 3 8 2 $ ...` | `.euclid(3, 8)` / `.euclid(3, 8, 2)` |
+| `struct "t f t t" $ ...` | `.struct("t f t t")` |
+| `# pan (slow 4 $ smooth "0 1 0.5")` | `.pan(smooth("0 1 0.5").slow(4))` |
+| `p "drums" $ s "bd sn"` | `p("drums") << s("bd sn")` |
+| `once $ s "trump"` | `once << s("trump")` |
+| `d1 $ s "bd*4" # cps "<0.5 0.6>"` | `d1 << s("bd*4").cps("<0.5 0.6>")` |
+| `xfade 1 $ s "hh*8"` / `xfadeIn 1 8 $ s "hh*8"` | `xfade(1) << s("hh*8")` / `xfade_in(1, 8) << s("hh*8")` |
+| `jumpIn' 1 2 $ s "hh*8"` | `jump_in(1, 2, aligned=True) << s("hh*8")` |
+| `t1 (waitT (xfadeIn 8) 4) $ s "hh*8"` | `wait_t(xfade_in(1, 8), 4) << s("hh*8")` |
+| `# nTake "a" [0,2,3]` / `# nCount "a"` | `.n(take("a", [0, 2, 3]))` / `.n(count("a"))` |
+| `setF "a" 3`, then `# n "^a"` | `set_state("a", 3)`, then `.n("^a")` |
+| `drawLine "a b*2"` | `draw_line("a b*2")` |
 
 Mind the order: Tidal applies functions from bottom to top, uzupy from top to bottom.
 
 ## What is included
 
-- **Mini-notation**: `[a b]` `[a, b]` `<a b>` `{a b c}%4` `*` `/` `!` `@` `_` `~` `?` `|` `.` `..` `(3,8,2)` `bd:3`, and note names (`c4` `ef5`)
+- **Mini-notation**: `[a b]` `[a, b]` `<a b>` `{a b c}%4` `*` `/` `!` `@` `_` `~` `?` `|` `.` `..` `(3,8,2)` `bd:3` `^name`, and note names (`c4` `ef5`)
 - **Chords**: `note("c'maj e'min7")`, with all 134 chord names from Tidal, listed in `src/uzupy/chords.py`. Add `'i` to invert, `'o` to open, `'d1` to drop a note and `'5` to set the number of notes, as in `c'maj'5'i`. For a chord two cycles long, write `[c'maj]/2`
-- **Transforms**: `fast` `slow` `early` `late` `rev` `every` `iter` `off` `superimpose` `jux` `arp` `chop` `gap` `degrade_by` `sometimes_by` `sometimes` `often` `rarely`
-- **Combining**: `stack` `cat` `seq` `timecat`, and `set` `add` `sub` `mul` `div`
-- **Continuous signals**: `sine` `cosine` `saw` `isaw` `tri` `square` `rand` `irand`, with `.range()` and `.segment()`
+- **Transforms**: `fast` `slow` `early` `late` `rev` `every` `iter` `off` `superimpose` `jux` `arp` `chop` `gap` `degrade_by` `sometimes_by` `sometimes` `often` `rarely` `struct` `euclid` `distrib` `fade_in` `fade_in_from` `fade_out` `fade_out_from`
+- **Combining**: `stack` `cat` `seq` `timecat` `run`, and `set` `keep` `add` `sub` `mul` `div` `mod`
+- **Continuous signals**: `sine` `cosine` `saw` `isaw` `tri` `square` `rand` `irand`, with `.range()` and `.segment()`, and `smooth` to glide between the values of a pattern
 - **Random choice**: `choose` `cycle_choose` `wchoose`. Each option is a single value. To pick from a Python list, write `choose(*names)`
 - **Scales**: `scale("major", "0 .. 7")`, with all 76 scales from Tidal. The names are listed in `src/uzupy/scales.py`
-- **Playing**: `d1` to `d12`, `.silence()` `.mute()` `.unmute()`, and `hush()` `setcps()` `superdirt(port=...)`
-- **Controls**: listed in `src/uzupy/controls.py`. Send anything else with `.ctrl(name=value)`
+- **Playing**: `d1` to `d16`, `p("any name")`, `.silence()` `.mute()` `.unmute()`, and `once` `hush()` `panic()` `setcps()` `superdirt(port=...)`. `d1` to `d12` each have effects such as `room` and `delay` of their own, and all other slots share those of `d1` unless you set `.orbit()`
+- **Transitions**: `xfade` `clutch` `interpolate` `anticipate`, each with a version that takes the number of cycles (`xfade_in`), and `jump` `jump_in` `jump_mod` `wait` `wait_t` `wash` `wash_in` `histpan`. As in Tidal, `interpolate` stays tied to the old pattern even after it has finished, so the new one only sounds where the old one does. To end that, run the new pattern again with `d1 <<`
+- **State**: `take` `count` `count_to` give a new value to every event that is played. `set_state` stores a value or a pattern, and `"^name"` reads it
+- **Drawing**: `draw_line` prints a pattern as text
+- **Controls**: the effects and synth parameters of SuperDirt, listed in `src/uzupy/controls.py`. Send anything else with `.ctrl(name=value)`
 
 If you run just a pattern, such as `s("bd*4").every(2, rev)`, the events of its first cycle appear under `uzupy` in the Output panel.
 
@@ -233,14 +249,16 @@ Not included yet: other transforms such as `striate` and `ply`, MIDI, Ableton Li
 
 ```
 src/uzupy/
-├── core/          time, events and patterns, continuous signals and randomness
+├── core/          time, events and patterns, continuous signals, randomness and state
 ├── mini.py        the mini-notation parser
 ├── chords.py      chords such as c'maj, and the arp modes
 ├── scales.py      scale and the table of scales
 ├── lookup.py      finds names and suggests similar ones
 ├── controls.py    s, note, room and so on
 ├── transforms.py  lets you pass rev or fast(2) as an argument, as in jux(rev)
-├── engine.py      the clock and scheduler, d1 to d12
+├── engine.py      the clock and scheduler, d1 to d16, p and once
+├── transitions.py xfade and other ways to change patterns
+├── draw.py        draw_line
 ├── outputs/       OSC and SuperDirt
 ├── live.py        receives code from the editor
 ├── editor.py      builds and installs the VS Code extension
@@ -278,7 +296,7 @@ from the [Tidal source code](https://codeberg.org/uzu/tidal) (version 1.10, GPL-
 - **Scales** (`src/uzupy/scales.py`): the table of names and notes, taken from Tidal's `Scales.hs`, copyright lvm (Mauro) and contributors
 - **Chords** (`src/uzupy/chords.py`): the table of names and notes, taken from Tidal's `Chords.hs`, and the chord modifiers
 - **Random functions** (`src/uzupy/core/signal.py`): a port of Tidal's formula, so that they give the same values
-- **Patterns, transforms, `arp` and the mini-notation**: written in Python to behave like Tidal, with its source as a reference
+- **Patterns, transforms, transitions, `arp` and the mini-notation**: written in Python to behave like Tidal, with its source as a reference
 
 The sound comes from [SuperDirt](https://github.com/musikinformatik/SuperDirt), a separate program that you install yourself.
 

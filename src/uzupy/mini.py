@@ -12,6 +12,7 @@ from typing import Any
 from .chords import as_chord, as_modifier, chord
 from .core.pattern import Pattern, euclid, pure, silence, stack, timecat, to_time
 from .core.signal import rand
+from .core.state import recall
 
 
 class MiniError(ValueError):
@@ -28,6 +29,7 @@ _NOTE = re.compile(r"([a-g])([sfn#]*)(-?\d+)?$")
 _NOTE_PITCH = {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}
 _ACCIDENTAL = {"s": 1, "#": 1, "f": -1, "n": 0}
 _WORD = re.compile(r"-?[A-Za-z0-9](?:[A-Za-z0-9:_'&#~%-]|\.(?!\.))*")
+_STATE = re.compile(r"\^([A-Za-z0-9:._-]+)")
 _WORD_BEFORE_QUOTE = re.compile(_WORD.pattern.replace("'", ""))  # in notes, ' starts a chord
 
 
@@ -53,6 +55,15 @@ def as_number(word: str) -> Any:
     if (n := _number(word)) is None:
         raise ValueError(f"expected a number: {word}")
     return n
+
+
+def as_bool(word: str) -> bool:
+    """t or f, for rhythms such as struct("t f t t")."""
+    if word in ("t", "true", "1"):
+        return True
+    if word in ("f", "false", "0"):
+        return False
+    raise ValueError(f"expected t or f: {word}")
 
 
 def as_note(word: str) -> Any:
@@ -219,7 +230,10 @@ class _Parser:
         if len(args) not in (2, 3):
             raise self.fail("expected something like (3,8) or (3,8,2)")
         self.expect(")")
-        return euclid(pat, *(_sequence_pattern(a)[1] for a in args))
+        numbers = (_sequence_pattern(a)[1] for a in args)
+        if self.convert is as_bool:  # as in Tidal, t(3,8) fills the gaps with f, and f(3,8) with t
+            return euclid(pat, *numbers, fill=lambda on, v: v if on else not v)
+        return euclid(pat, *numbers)
 
     def term(self) -> Pattern:
         c, at = self.peek(), self.pos
@@ -253,6 +267,12 @@ class _Parser:
             return stack(*pats)
         if c == "'" and self.convert is as_note:
             return pure(0)  # 'maj is short for 0'maj
+        if c == "^":
+            m = _STATE.match(self.text, at)
+            if not m:
+                raise self.fail("expected a name after '^'")
+            self.pos = m.end()
+            return recall(m[1], self.convert)
         word = _WORD if self.convert in (as_word, as_auto) else _WORD_BEFORE_QUOTE
         m = word.match(self.text, self.pos)
         if not m:

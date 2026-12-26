@@ -18,6 +18,7 @@ import Prelude hiding ((<*), (*>))
 import Sound.Tidal.Context
 import Data.Ratio
 import qualified Sound.Tidal.Chords as Chords
+import qualified Sound.Tidal.Transition as T
 import qualified Data.Map as M
 :{
 let r x = show (numerator x) ++ "/" ++ show (denominator x)
@@ -34,11 +35,18 @@ let r x = show (numerator x) ++ "/" ++ show (denominator x)
     outD k p = out k num (p :: Pattern Double)
     outS k p = out k ('s' :) (p :: Pattern String)
     outN k p = out k (num . unNote) (p :: Pattern Note)
+    outB k p = out k show (p :: Pattern Bool)
+    -- Asks for 1/16 of a cycle at a time, for patterns that change with every query.
+    ticks p = Sound.Tidal.Context.pattern $ \st -> concat [query p st {arc = Arc (i / 16) ((i + 1) / 16)} | i <- map fromIntegral [floor (16 * start (arc st)) .. ceiling (16 * stop (arc st)) - 1 :: Int]]
+    new = s "arpy*8" # n "0 .. 7" # room 0.8 # cut 4 # speed 2
+    old = s "bd(3,8) <sn cp>" # n 4 # gain 0.5 # cut 1 # crush 4
 :}
 """.replace("CYCLES", str(CYCLES))
 
 
 def atom(text):
+    if text in ("True", "False"):
+        return text == "True"
     return float(text[1:]) if text[0] == "f" else text[1:]
 
 

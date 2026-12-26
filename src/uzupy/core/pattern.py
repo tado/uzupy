@@ -216,7 +216,15 @@ class Pattern:
         """Tidal's |/."""
         return self.combine(other, _union(lambda a, b: a / b), how)
 
-    __add__, __sub__, __mul__, __truediv__ = add, sub, mul, div
+    def mod(self, other: Any, how: str = "left") -> Pattern:
+        """Tidal's |%, the remainder of a division."""
+        return self.combine(other, _union(lambda a, b: a % b), how)
+
+    def keep(self, other: Any, how: str = "left") -> Pattern:
+        """Tidal's |<. The opposite of set: values that are already there stay as they are."""
+        return self.combine(other, _union(lambda a, b: a), how)
+
+    __add__, __sub__, __mul__, __truediv__, __mod__ = add, sub, mul, div, mod
 
     def __radd__(self, other: Any) -> Pattern:
         return reify(other).add(self)
@@ -402,6 +410,53 @@ class Pattern:
             .fmap(lambda vr: vr[0])
         )
 
+    def fade_out(self, cycles: Any) -> Pattern:
+        """Drops more and more events during the first cycles, until none are left."""
+        return self.fade_out_from(0, cycles)
+
+    def fade_out_from(self, start: Any, cycles: Any) -> Pattern:
+        """Like fade_out, but begins at the cycle start."""
+        return _progress(start, cycles).inner_bind(self.degrade_by)
+
+    def fade_in(self, cycles: Any) -> Pattern:
+        """Starts from silence and lets more and more events through during the first cycles."""
+        return self.fade_in_from(0, cycles)
+
+    def fade_in_from(self, start: Any, cycles: Any) -> Pattern:
+        """Like fade_in, but begins at the cycle start."""
+        return _progress(start, cycles).inner_bind(lambda x: self.degrade_by(1 - x))
+
+    # ── Rhythm ────────────────────────────────────────
+
+    def struct(self, rhythm: Any) -> Pattern:
+        """Plays the pattern in the rhythm of a pattern of t and f, as in struct("t f t*2 t(3,8)")."""
+        from ..mini import as_bool, mini
+
+        rhythm = mini(rhythm, as_bool) if isinstance(rhythm, str) else reify(rhythm)
+        return rhythm.combine(self, lambda on, v: (on, v)).filter_values(lambda x: x[0]).fmap(lambda x: x[1])
+
+    def euclid(self, k: Any, n: Any, rotation: Any = 0) -> Pattern:
+        """Spreads k repeats of the pattern as evenly as possible over n steps, like bd(3,8,2)."""
+        return euclid(self, k, n, rotation)
+
+    def distrib(self, *steps: Any) -> Pattern:
+        """A Euclidean rhythm made out of another one.
+
+        distrib(9, 16) is the same as euclid(9, 16). distrib(5, 9, 16) plays 5 of those 9 beats, spread
+        evenly, and distrib(9, 16, 5) plays the first 5 of them.
+        """
+        counts = pure(())
+        for n in steps:
+            counts = counts.combine(n, lambda ns, n: (*ns, int(n)), "both")
+        return counts.both_bind(self._distrib)
+
+    def _distrib(self, steps: tuple[int, ...]) -> Pattern:
+        beats = [True] * steps[-1] if steps else []
+        for k, n in zip(steps, steps[1:]):
+            rest = iter(beats)
+            beats = [on and next(rest, False) for on in bjorklund(k, n)]
+        return self.struct(seq(*beats))
+
     # ── For continuous signals ────────────────────────
 
     def range(self, lo: Any, hi: Any) -> Pattern:
@@ -439,6 +494,14 @@ def _union(op: Callable[[Any, Any], Any]) -> Callable[[Any, Any], Any]:
 
 
 _replace = _union(lambda a, b: b)
+
+
+def _progress(start: Any, cycles: Any) -> Pattern:
+    """Goes from 0 to 1 during the given number of cycles, and stays there."""
+    start, cycles = to_time(start), to_time(cycles)
+    if cycles <= 0:
+        raise ValueError("the number of cycles must be greater than 0")
+    return Pattern(lambda b, e: [Hap(None, (b, e), min(max(float((b - start) / cycles), 0.0), 1.0))])
 
 
 def as_transform(f: Any) -> Callable[[Pattern], Pattern]:
@@ -532,6 +595,11 @@ def seq(*pats: Any) -> Pattern:
     return timecat(*((1, p) for p in pats))
 
 
+def run(n: Any) -> Pattern:
+    """Counts from 0 to n-1 in one cycle: run(4) is "0 1 2 3"."""
+    return reify(n).both_bind(lambda k: seq(*range(int(k))))
+
+
 def bjorklund(k: int, n: int) -> list[bool]:
     """Spreads k hits as evenly as possible over n steps. A negative k inverts the result."""
     if n <= 0:
@@ -539,7 +607,7 @@ def bjorklund(k: int, n: int) -> list[bool]:
     if k < 0:
         return [not x for x in bjorklund(-k, n)]
     if k == 0 or k >= n:
-        return [k > 0] * n
+        return [k > 0] * max(k, n)  # as in Tidal, bd(9,8) has 9 steps
     a, b = [[True]] * k, [[False]] * (n - k)
     while len(b) > 1:
         m = min(len(a), len(b))
@@ -548,18 +616,22 @@ def bjorklund(k: int, n: int) -> list[bool]:
     return [bit for group in a + b for bit in group]
 
 
-def euclid(pat: Pattern, k: Any, n: Any, rotation: Any = 0) -> Pattern:
-    """Euclidean rhythm, the same as bd(3,8,2) in the mini-notation."""
+def euclid(pat: Pattern, k: Any, n: Any, rotation: Any = 0, fill: Callable[[bool, Any], Any] | None = None) -> Pattern:
+    """Euclidean rhythm, the same as bd(3,8,2) in the mini-notation.
+
+    With fill, the steps between the beats are not silent. It gives the value of each step.
+    """
 
     def one(k, n, r):
         if n <= 0:
             return silence
-        steps = seq(*(pat if on else silence for on in bjorklund(int(k), int(n))))
+        beats = bjorklund(int(k), int(n))
+        steps = seq(*beats).combine(pat, fill, "both") if fill else seq(*(pat if on else silence for on in beats))
         return steps._early(Fraction(int(r), int(n))) if r else steps
 
     return _with_arg(k, lambda kv: _with_arg(n, lambda nv: _with_arg(rotation, lambda rv: one(kv, nv, rv))))
 
 
 __all__: Iterable[str] = [
-    "Hap", "Pattern", "cat", "pure", "seq", "silence", "stack", "timecat",
+    "Hap", "Pattern", "cat", "pure", "run", "seq", "silence", "stack", "timecat",
 ]

@@ -198,7 +198,7 @@ class Pattern:
 
     def set(self, other: Any, how: str = "left") -> Pattern:
         """Tidal's #. Values with the same name are replaced by the right-hand side."""
-        return self.combine(other, _union(lambda a, b: b), how)
+        return self.combine(other, _replace, how)
 
     def add(self, other: Any, how: str = "left") -> Pattern:
         """Tidal's |+ (|+| with how="both")."""
@@ -332,6 +332,45 @@ class Pattern:
 
         return Pattern(q)
 
+    def chop(self, n: Any) -> Pattern:
+        """Cuts each sample into n parts and plays them one after another within the time of the event.
+
+        If begin and end are both set, only that range of the sample is cut.
+        """
+        return _with_arg(n, lambda k: self._chop(int(k)))
+
+    def _chop(self, n: int) -> Pattern:
+        def cut(value, i):
+            begin, end = 0.0, 1.0
+            if isinstance(value, dict) and "begin" in value and "end" in value:
+                begin, end = value["begin"], value["end"]
+            size = end - begin
+            return _replace(value, {"begin": begin + size * i / n, "end": begin + size * (i + 1) / n})
+
+        def q(b, e):
+            out = []
+            for h in self.query(b, e):
+                start, stop = h.span
+                for i in range(n):
+                    whole = (start + (stop - start) * i / n, start + (stop - start) * (i + 1) / n)
+                    if (p := sect(whole, h.part)) is not None:
+                        out.append(Hap(h.whole and whole, p, cut(h.value, i)))
+            return out
+
+        return Pattern(q)
+
+    def gap(self, n: Any) -> Pattern:
+        """Like chop, but silent for every other 1/n of a cycle.
+
+        As in Tidal, sample number 1 is used if n is not set.
+        """
+
+        def gated(k):
+            gate = cat(pure({"n": 1}), silence)._fast(k)
+            return gate.combine(self._chop(k), _replace, "both")
+
+        return _with_arg(n, lambda k: gated(int(k)))
+
     def degrade_by(self, amount: Any) -> Pattern:
         """Randomly drops events. amount is the proportion to drop."""
         return _with_arg(amount, lambda x: self._keep_random(lambda r: r >= x))
@@ -397,6 +436,9 @@ def _union(op: Callable[[Any, Any], Any]) -> Callable[[Any, Any], Any]:
         return op(a, b)
 
     return f
+
+
+_replace = _union(lambda a, b: b)
 
 
 def as_transform(f: Any) -> Callable[[Pattern], Pattern]:

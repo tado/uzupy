@@ -1,0 +1,260 @@
+import json
+import queue
+import socket
+import struct
+import subprocess
+import sys
+import threading
+import time
+import unittest
+
+from uzupy import add, hush, note, pure, s, silence  # noqa: F401
+from uzupy.engine import TICK, Clock, Engine
+from uzupy.outputs import osc
+from uzupy.outputs.superdirt import SuperDirt
+
+
+def decode(data):
+    """OSC の束を (Unix 時刻, [(アドレス, 値の辞書)]) に戻す。"""
+
+    def string(i):
+        end = data.index(b"\0", i)
+        return data[i:end].decode(), end + 4 - end % 4
+
+    assert data[:8] == b"#bundle\0"
+    sec, frac = struct.unpack(">II", data[8:16])
+    messages, i = [], 16
+    while i < len(data):
+        i += 4
+        address, i = string(i)
+        tags, i = string(i)
+        args = []
+        for tag in tags[1:]:
+            if tag == "s":
+                value, i = string(i)
+            else:
+                value, i = struct.unpack(">" + tag, data[i : i + 4])[0], i + 4
+            args.append(value)
+        messages.append((address, dict(zip(args[::2], args[1::2]))))
+    return sec - 2_208_988_800 + frac / 2**32, messages
+
+
+class FakeOutput:
+    def __init__(self):
+        self.events = []
+
+    def send(self, events):
+        self.events += events
+
+
+class EngineTest(unittest.TestCase):
+    def setUp(self):
+        self.time = 100.0
+        self.out, self.reports = FakeOutput(), []
+        self.engine = Engine(
+            self.out, Clock(1.0, lambda: self.time), wall=lambda: self.time + 1000, report=self.reports.append
+        )
+
+    def run_for(self, seconds):
+        for _ in range(round(seconds / TICK)):
+            self.engine.tick()
+            self.time += TICK
+
+    def played(self, key="s"):
+        return [(round(t - 1100, 6), v[key]) for t, v in self.out.events]
+
+    def test_times_and_values(self):
+        self.engine.play(2, s("bd sn").gain(0.8))
+        self.run_for(2)
+        self.assertEqual(self.played(), [(0, "bd"), (0.5, "sn"), (1, "bd"), (1.5, "sn"), (2, "bd")][: len(self.out.events)])
+        self.assertGreaterEqual(len(self.out.events), 4)
+        value = self.out.events[1][1]
+        self.assertEqual(value, {"cps": 1.0, "cycle": 0.5, "delta": 0.5, "orbit": 1, "s": "sn", "gain": 0.8})
+
+    def test_every_event_once_with_uneven_ticks(self):
+        self.engine.play(1, s("hh*16"))
+        for step in (0.05, 0.013, 0.09, 0.05, 0.071) * 12:
+            self.engine.tick()
+            self.time += step
+        times = [t for t, _ in self.played()]
+        self.assertEqual(times, [round(i / 16, 6) for i in range(len(times))])
+
+    def test_replace_keeps_others_playing(self):
+        self.engine.play(1, s("bd*4"))
+        self.engine.play(2, s("hh*8"))
+        self.run_for(1)
+        self.engine.play(2, s("cp*8"))
+        self.run_for(1)
+        self.assertEqual([t for t, x in self.played() if x == "bd"][:8], [i / 4 for i in range(8)])
+        others = [x for _, x in self.played() if x != "bd"]
+        self.assertEqual(others, sorted(others, key=["hh", "cp"].index))
+
+    def test_bad_pattern_leaves_old_one(self):
+        self.engine.play(1, s("bd*4"))
+        with self.assertRaises(TypeError):
+            self.engine.play(1, pure(3))
+        with self.assertRaises(TypeError):
+            self.engine.play(1, s("bd").note("0") + 3)
+        self.run_for(1)
+        self.assertEqual(len([x for _, x in self.played() if x == "bd"]), 5 if self.played()[-1][0] == 1 else 4)
+
+    def test_error_while_playing_is_reported_once(self):
+        self.engine.play(1, s("bd*4"))
+        self.engine._patterns[2] = s("hh*8").fmap(lambda v: 1 / 0)
+        self.run_for(1)
+        self.assertEqual(len(self.reports), 1)
+        self.assertIn("d2: ZeroDivisionError", self.reports[0])
+        self.assertGreaterEqual(len(self.played()), 4)
+
+    def test_tempo_change_does_not_jump(self):
+        self.engine.play(1, s("bd*4"))
+        self.run_for(1)
+        self.engine.set_cps(2)
+        self.run_for(1)
+        times = [t for t, _ in self.played()]
+        gaps = {round(b - a, 3) for a, b in zip(times, times[1:])}
+        self.assertLessEqual(max(gaps), 0.25)
+        self.assertGreaterEqual(min(gaps), 0.125)
+        self.assertEqual([v["cycle"] for _, v in self.out.events], [i / 4 for i in range(len(times))])
+        with self.assertRaises(ValueError):
+            self.engine.set_cps(0)
+
+    def test_skips_missed_time_after_sleep(self):
+        self.engine.play(1, s("hh*16"))
+        self.run_for(1)
+        self.time += 60
+        before = len(self.out.events)
+        self.engine.tick()
+        self.assertLess(len(self.out.events) - before, 3)
+
+    def test_mute_hush_nudge(self):
+        self.engine.play(1, s("bd*4").nudge(0.01))
+        self.run_for(0.2)
+        self.assertEqual(self.played(), [(0.01, "bd")])
+        self.assertNotIn("nudge", self.out.events[0][1])
+        self.engine.mute(1, True)
+        self.run_for(1)
+        self.assertEqual(len(self.out.events), 1)
+        self.engine.mute(1, False)
+        self.run_for(1)
+        count = len(self.out.events)
+        self.assertGreater(count, 1)
+        self.engine.hush()
+        self.run_for(1)
+        self.assertEqual(len(self.out.events), count)
+
+
+class SuperDirtTest(unittest.TestCase):
+    def setUp(self):
+        self.server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.server.bind(("127.0.0.1", 0))
+        self.server.settimeout(5)
+        self.addCleanup(self.server.close)
+        self.port = self.server.getsockname()[1]
+        self.output = SuperDirt(port=self.port)
+        self.addCleanup(self.output._socket.close)
+
+    def test_same_time_is_one_bundle(self):
+        now = time.time()
+        self.output.send([(now, {"s": "bd", "n": 3, "cut": 1}), (now, {"s": "sn", "orbit": 2}), (now + 1, {"s": "cp"})])
+        at, messages = decode(self.server.recv(65536))
+        self.assertAlmostEqual(at, now + 0.2, places=5)
+        self.assertEqual(messages, [("/dirt/play", {"s": "bd", "n": 3.0, "cut": 1}), ("/dirt/play", {"s": "sn", "orbit": 2})])
+        self.assertAlmostEqual(decode(self.server.recv(65536))[0], now + 1.2, places=5)
+
+    def test_large_chords_are_split(self):
+        self.output.send([(0.0, {"s": "x" * 200, "n": i}) for i in range(100)])
+        count = 0
+        while count < 100:
+            data = self.server.recv(65536)
+            self.assertLessEqual(len(data), 9216)
+            count += len(decode(data)[1])
+        self.assertEqual(count, 100)
+
+    def test_osc_layout(self):
+        self.assertEqual(osc.message("/a", ["bc", 1, 0.5]), b"/a\0\0,sif\0\0\0\0bc\0\0\0\0\0\x01\x3f\0\0\0")
+
+    def test_not_running(self):
+        self.assertFalse(self.output.is_running(0.05))
+
+    def test_running(self):
+        def answer():
+            data, sender = self.server.recvfrom(1024)
+            self.server.sendto(osc.message(data[: data.index(0)].decode() + "/reply"), sender)
+
+        thread = threading.Thread(target=answer)
+        thread.start()
+        self.assertTrue(self.output.is_running(2))
+        thread.join()
+
+    def test_only_the_current_output_is_reported(self):
+        reports = queue.Queue()
+        engine = Engine(FakeOutput(), report=reports.put)
+        engine._thread = threading.current_thread()  # 動作中とみなす
+        for port in (1, 2):
+            output = SuperDirt(port=port)
+            self.addCleanup(output._socket.close)
+            engine.connect(output)
+        self.assertIn(":2)", reports.get(timeout=3))
+        time.sleep(0.1)
+        self.assertTrue(reports.empty())
+
+
+class LiveTest(unittest.TestCase):
+    """エディターと同じ方法で別プロセスに送る。音は偽の SuperDirt が受け取る。"""
+
+    def test_blocks(self):
+        server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        server.bind(("127.0.0.1", 0))
+        server.settimeout(5)
+        self.addCleanup(server.close)
+        process = subprocess.Popen(
+            [sys.executable, "-m", "uzupy", "--stdio"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
+        )
+        self.addCleanup(process.stdout.close)
+        self.addCleanup(process.wait)
+        self.addCleanup(process.stdin.close)
+        logs = []
+
+        def receive():
+            while (data := server.recv(65536)).startswith(b"/dirt/hello"):
+                pass  # 接続確認
+            return decode(data)
+
+        def run(code, line=1):
+            process.stdin.write(json.dumps({"id": 7, "code": code, "line": line, "file": "song.py"}) + "\n")
+            process.stdin.flush()
+            while True:
+                reply = json.loads(process.stdout.readline())
+                if reply["type"] == "result":
+                    self.assertEqual(reply["id"], 7)
+                    return reply
+                logs.append(reply.get("text", reply["type"]))
+
+        self.assertTrue(run(f"superdirt(port={server.getsockname()[1]})")["ok"])
+        self.assertTrue(run('d1 << (\n    s("bd*8")\n    # .gain(0.5)\n    .pan("0 1")\n)')["ok"])
+        _, messages = receive()
+        self.assertEqual(messages[0][1]["s"], "bd")
+
+        reply = run('d1 << (\n    s("cp*8"', line=10)
+        self.assertEqual((reply["ok"], reply["line"]), (False, 11))
+        reply = run('d1 << (\n    s("cp*8")\n    .note("0 [3")\n)', line=20)
+        self.assertEqual((reply["ok"], reply["line"]), (False, 22))
+        self.assertIn("「]」が必要です", reply["error"])
+        self.assertIn("NameError", run("d1 << foo")["error"])
+        self.assertIn("音の指定がありません", run("d1 << mini('0 1')")["error"])
+        while True:  # 間違いの後も、前のパターンが鳴り続ける
+            at, messages = receive()
+            self.assertEqual(messages[0][1]["s"], "bd")
+            if at > time.time() + 0.1:
+                break
+
+        self.assertTrue(run("kick = s('bd:3')\nprint('こんにちは')\nkick")["ok"])
+        self.assertIn("こんにちは", logs)
+        self.assertIn("(0>1) | s: 'bd', n: 3", logs)
+        self.assertTrue(run("    d2 << kick")["ok"])
+        self.assertTrue(run("hush()")["ok"])
+
+
+if __name__ == "__main__":
+    unittest.main()

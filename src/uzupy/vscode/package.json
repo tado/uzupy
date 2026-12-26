@@ -1,0 +1,70 @@
+{
+  "name": "uzupy",
+  "displayName": "uzupy",
+  "description": "uzupy のコードをブロックごとに実行する",
+  "version": "0.2.0",
+  "publisher": "tadokoro",
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tado/uzupy"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:python"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Python のコードを実行するため"
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "uzupy.evalBlock",
+        "title": "ブロックを実行",
+        "category": "uzupy"
+      },
+      {
+        "command": "uzupy.hush",
+        "title": "すべて止める (hush)",
+        "category": "uzupy"
+      },
+      {
+        "command": "uzupy.restart",
+        "title": "再起動",
+        "category": "uzupy"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "uzupy.evalBlock",
+        "key": "ctrl+enter",
+        "when": "editorTextFocus && uzupy.isUzupyFile"
+      },
+      {
+        "command": "uzupy.hush",
+        "key": "ctrl+alt+h",
+        "when": "editorTextFocus && uzupy.isUzupyFile"
+      }
+    ],
+    "configuration": {
+      "title": "uzupy",
+      "properties": {
+        "uzupy.uvPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "[uv](https://docs.astral.sh/uv/) の場所。空なら自動で探します。Python と uzupy の用意は uv が行います。"
+        }
+      }
+    }
+  }
+}

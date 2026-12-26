@@ -1,0 +1,29 @@
+# ブロックの中にカーソルを置いて Control+Enter で実行する。
+# 止めるときは Control+Option+H か、最後の hush() を実行する。
+from uzupy import *
+
+setcps(125 / 60 / 4)
+
+d1 << s("bd*4").gain(1.1)
+
+d2 << (
+    s("hh*8")
+    .gain("0.7 1")
+    .sometimes_by(0.2, fast(2))
+    # .pan(rand)
+)
+
+d3 << s("~ cp").room(0.3).size(0.8)
+
+d4 << (
+    s("superpiano(<3 5>,8)")
+    .note("<c4 a3 f3 g3>")
+    .add(note("[0, 7, 12]"))
+    .lpf(sine.slow(4).range(400, 4000))
+    .legato(0.8)
+    .jux(rev)
+)
+
+d2.silence()
+
+hush()

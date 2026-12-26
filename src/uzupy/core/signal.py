@@ -1,0 +1,46 @@
+"""連続信号と乱数。Tidal 1.10 と同じく、範囲の始まりの時刻で値を取る。"""
+
+from __future__ import annotations
+
+from fractions import Fraction
+from math import floor, pi, sin
+from typing import Any, Callable
+
+from .pattern import Hap, Pattern, _with_arg
+
+
+def signal(f: Callable[[Fraction], Any]) -> Pattern:
+    """時刻から値を計算するパターン。"""
+    return Pattern(lambda b, e: [Hap(None, (b, e), f(b))])
+
+
+sine = signal(lambda t: (sin(2 * pi * float(t % 1)) + 1) / 2)
+cosine = sine._early(Fraction(-1, 4))  # Tidal と同じく、数学の cos ではなく sine を 1/4 遅らせたもの
+saw = signal(lambda t: float(t % 1))
+isaw = signal(lambda t: 1 - float(t % 1))
+tri = signal(lambda t: float(2 * (t % 1) if t % 1 < Fraction(1, 2) else 2 - 2 * (t % 1)))
+square = signal(lambda t: 0 if t % 1 < Fraction(1, 2) else 1)
+
+_RANGE = 2**29
+
+
+def time_to_rand(t: Fraction) -> float:
+    """時刻から決まる 0〜1 の乱数。Tidal の timeToRand と同じ値を返す。"""
+    if t == 0:
+        return 0.5
+    x = int((t / 300 - int(t / 300)) * _RANGE)
+    x ^= x << 13
+    x ^= x >> 17
+    x ^= x << 5
+    return (x % _RANGE) / _RANGE
+
+
+rand = signal(time_to_rand)
+
+
+def irand(n: Any) -> Pattern:
+    """0 から n-1 までの整数の乱数。"""
+    return _with_arg(n, lambda k: rand.fmap(lambda r: floor(r * k)))
+
+
+__all__ = ["cosine", "irand", "isaw", "rand", "saw", "signal", "sine", "square", "tri"]

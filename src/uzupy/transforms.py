@@ -1,0 +1,74 @@
+"""変形関数を、パターンなしで書けるようにする。
+
+    s("bd sn").jux(rev)                  Tidal: jux rev $ s "bd sn"
+    s("bd sn").every(3, fast(2).rev())   Tidal: every 3 (rev . fast 2) $ s "bd sn"
+    jux(rev)(s("bd sn"))                 前置きの書き方
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+from .core.pattern import Pattern, reify
+
+
+class Transform:
+    """パターンが渡されるのを待っている変形。パターンと同じようにメソッドをつなげられる。"""
+
+    __slots__ = ("_apply", "_name")
+
+    def __init__(self, apply: Callable[[Pattern], Pattern], name: str):
+        self._apply, self._name = apply, name
+
+    def __call__(self, pat: Any) -> Pattern:
+        return self._apply(reify(pat))
+
+    def __getattr__(self, method: str) -> Callable[..., Transform]:
+        if method.startswith("_") or not hasattr(Pattern, method):
+            raise AttributeError(f"{method} という変形はありません")
+
+        def chained(*args: Any, **kwargs: Any) -> Transform:
+            return Transform(
+                lambda p: getattr(self._apply(p), method)(*args, **kwargs),
+                f"{self._name}.{method}(...)",
+            )
+
+        return chained
+
+    def __repr__(self) -> str:
+        return f"<変形 {self._name}>"
+
+
+def _pending(method: str) -> Callable[..., Transform]:
+    target = getattr(Pattern, method)
+
+    def make(*args: Any, **kwargs: Any) -> Transform:
+        return Transform(lambda p: target(p, *args, **kwargs), f"{method}(...)")
+
+    make.__name__ = make.__qualname__ = method
+    make.__doc__ = target.__doc__
+    return make
+
+
+rev = Transform(Pattern.rev, "rev")
+fast = _pending("fast")
+slow = _pending("slow")
+early = _pending("early")
+late = _pending("late")
+every = _pending("every")
+off = _pending("off")
+superimpose = _pending("superimpose")
+jux = _pending("jux")
+degrade_by = _pending("degrade_by")
+sometimes_by = _pending("sometimes_by")
+sometimes = _pending("sometimes")
+add = _pending("add")
+sub = _pending("sub")
+mul = _pending("mul")
+div = _pending("div")
+
+__all__ = [
+    "add", "degrade_by", "div", "early", "every", "fast", "jux", "late", "mul", "off",
+    "rev", "slow", "sometimes", "sometimes_by", "sub", "superimpose",
+]

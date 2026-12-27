@@ -162,6 +162,41 @@ class EngineTest(unittest.TestCase):
         self.run_for(1)
         self.assertEqual(len(self.out.events), count)
 
+    def heard(self):
+        """The sounds of the next cycle."""
+        self.out.events.clear()
+        self.run_for(1)
+        return {name for _, name in self.played()}
+
+    def test_solo(self):
+        with self.assertRaisesRegex(ValueError, "^d1 has not played anything yet$"):
+            self.engine.solo(1, True)
+        for key, name in ((1, "bd"), (2, "hh"), ("drums", "sn")):
+            self.engine.play(key, s(f"{name}*4"))
+        self.assertEqual(self.heard(), {"bd", "hh", "sn"})
+        self.engine.mute(1, True)
+        self.engine.solo(1, True)  # is heard even though it is muted
+        self.assertEqual(self.heard(), {"bd"})
+        self.engine.solo("drums", True)
+        self.engine.play(3, s("cp*4"))
+        self.assertEqual(self.heard(), {"bd", "sn"})
+        self.engine.solo(1, False)
+        self.assertEqual(self.heard(), {"sn"})
+        self.engine.unsolo_all()  # d1 is still muted
+        self.assertEqual(self.heard(), {"hh", "sn", "cp"})
+        self.engine.mute(2, True)
+        self.engine.unmute_all()
+        self.assertEqual(self.heard(), {"bd", "hh", "sn", "cp"})
+
+    def test_solo_stays_after_hush(self):
+        """As in Tidal."""
+        self.engine.play(1, s("bd*4"))
+        self.engine.solo(1, True)
+        self.engine.hush()
+        self.engine.play(2, s("hh*4"))
+        self.assertEqual(self.heard(), set())
+        self.engine.play(1, s("cp*4"))
+        self.assertEqual(self.heard(), {"cp"})
 
     def test_names_and_orbits(self):
         for key in (1, 12, 13, 1234, "romeo"):

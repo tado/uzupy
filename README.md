@@ -216,6 +216,7 @@ If uzupy is not set up there yet, it offers to do so when you run a block, so fo
 | `# pan (slow 4 $ smooth "0 1 0.5")` | `.pan(smooth("0 1 0.5").slow(4))` |
 | `p "drums" $ s "bd sn"` | `p("drums") << s("bd sn")` |
 | `once $ s "trump"` | `once << s("trump")` |
+| `solo 1` / `unsolo 1` / `mute 1` | `d1.solo()` / `d1.unsolo()` / `d1.mute()` |
 | `d1 $ s "bd*4" # cps "<0.5 0.6>"` | `d1 << s("bd*4").cps("<0.5 0.6>")` |
 | `xfade 1 $ s "hh*8"` / `xfadeIn 1 8 $ s "hh*8"` | `xfade(1) << s("hh*8")` / `xfade_in(1, 8) << s("hh*8")` |
 | `jumpIn' 1 2 $ s "hh*8"` | `jump_in(1, 2, aligned=True) << s("hh*8")` |
@@ -244,7 +245,7 @@ The [reference](docs/reference.md) describes every function with an example. In 
 - **Random choice**: `choose` `cycle_choose` `wchoose` `degrade_by` `randrun` `markov_pat`. Each option of `choose` is a single value. To pick from a Python list, write `choose(*names)`
 - **Scales**: `scale("major", "0 .. 7")`, with all 76 scales from Tidal, listed by `scale_list`. Add your own with `get_scale`
 - **Whole pieces**: `ur` `seq_p` `seq_p_loop` `fade_in` `fade_out`
-- **Playing**: `d1` to `d16`, `p("any name")`, `.silence()` `.mute()` `.unmute()`, and `once` `hush()` `panic()` `setcps()` `reset_cycles()` `set_cycle()` `superdirt(port=...)`. `all` applies a transform to everything. A pattern with `.qtrigger()` starts from its beginning when you run it. `d1` to `d12` each have effects such as `room` and `delay` of their own, and all other slots share those of `d1` unless you set `.orbit()`
+- **Playing**: `d1` to `d16`, `p("any name")`, `.silence()` `.mute()` `.unmute()` `.solo()` `.unsolo()`, and `unmute_all()` `unsolo_all()` `once` `hush()` `panic()` `setcps()` `reset_cycles()` `set_cycle()` `superdirt(port=...)`. `all` applies a transform to everything. A pattern with `.qtrigger()` starts from its beginning when you run it. `d1` to `d12` each have effects such as `room` and `delay` of their own, and all other slots share those of `d1` unless you set `.orbit()`
 - **Transitions**: `xfade` `clutch` `interpolate` `anticipate`, each with a version that takes the number of cycles (`xfade_in`), and `jump` `jump_in` `jump_mod` `wait` `wait_t` `wash` `wash_in` `histpan`. As in Tidal, `interpolate` stays tied to the old pattern even after it has finished, so the new one only sounds where the old one does. To end that, run the new pattern again with `d1 <<`
 - **State**: `take` `count` `count_to` give a new value to every event that is played. `set_state` stores a value or a pattern, and `"^name"` reads it
 - **Drawing**: `draw_line` prints a pattern as text

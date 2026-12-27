@@ -82,6 +82,8 @@ A dot at the start means that it is chained to a pattern, as in `s("bd sn").ply(
 | `d1 $ qtrigger $ filterWhen (>=0) $ s "bd sn"` | `d1 << s("bd sn").filter_when(lambda t: t >= 0).qtrigger()` |
 | `all $ hurry 2`, and `all id` to end it | `all(hurry(2))`, and `all(lambda x: x)` to end it |
 | `once $ s "bd"` | `once << s("bd")` |
+| `mute 1` / `unmute 1` / `unmuteAll` | `d1.mute()` / `d1.unmute()` / `unmute_all()` |
+| `solo 1` / `unsolo 1` / `unsoloAll` | `d1.solo()` / `d1.unsolo()` / `unsolo_all()` |
 
 ## Conditions
 
@@ -255,5 +257,6 @@ The results are compared with those of the real Tidal in `tests/golden`. These f
 - `chew` keeps the rest of an event that is cut in two, as `bite` does. In Tidal it is silent.
 - `rolled` strums all notes with the same time, also those in `n("0 1, 4 5")`. Tidal leaves these as they are.
 - `ur` and `inhabit` report a name that does not exist. In Tidal it is silent.
+- `d1.solo()` reports an error if `d1` has not played anything yet. Tidal ignores it without a message.
 
 Not included: control through MIDI (such as `cF` and `"^23"`), Ableton Link, and Tidal's functions that are not in its reference.

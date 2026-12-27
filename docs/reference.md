@@ -5,7 +5,7 @@ If you know Tidal, [Coming from Tidal](coming-from-tidal.md) shows the same func
 
 - **[Basics](#basics)**
 - **[Mini-notation](#mini-notation)**: [Notes, lengths and chords](#notes-lengths-and-chords)
-- **[Playing](#playing)**: [d1 to d16](#d1-to-d16) · [p](#p) · [once](#once) · [hush, panic](#hush-panic) · [setcps](#setcps) · [getnow, set_cycle, reset_cycles](#getnow-set_cycle-reset_cycles) · [all](#all) · [trigger, qtrigger, qt, mtrigger, mt, trigger_with](#trigger-qtrigger-qt-mtrigger-mt-trigger_with) · [superdirt](#superdirt) · [draw_line](#draw_line)
+- **[Playing](#playing)**: [d1 to d16](#d1-to-d16) · [mute, unmute, solo, unsolo, unmute_all, unsolo_all](#mute-unmute-solo-unsolo-unmute_all-unsolo_all) · [p](#p) · [once](#once) · [hush, panic](#hush-panic) · [setcps](#setcps) · [getnow, set_cycle, reset_cycles](#getnow-set_cycle-reset_cycles) · [all](#all) · [trigger, qtrigger, qt, mtrigger, mt, trigger_with](#trigger-qtrigger-qt-mtrigger-mt-trigger_with) · [superdirt](#superdirt) · [draw_line](#draw_line)
 - **[Making patterns](#making-patterns)**: [mini](#mini) · [pure, silence](#pure-silence) · [stack, overlay](#stack-overlay) · [cat](#cat) · [seq, fastcat](#seq-fastcat) · [timecat](#timecat) · [randcat, wrandcat](#randcat-wrandcat) · [append, fast_append](#append-fast_append) · [wedge](#wedge) · [run, scan](#run-scan) · [step, steps](#step-steps) · [permstep](#permstep) · [lindenmayer](#lindenmayer) · [flatpat](#flatpat) · [const](#const)
 - **[Combining values](#combining-values)**: [set](#set) · [add, sub, mul, div, mod](#add-sub-mul-div-mod) · [keep](#keep)
 - **[Time](#time)**: [fast, slow](#fast-slow) · [hurry](#hurry) · [early, late](#early-late) · [rev](#rev) · [fast_gap](#fast_gap) · [compress, zoom](#compress-zoom) · [within](#within) · [inside, outside](#inside-outside) · [fast_squeeze, slow_squeeze](#fast_squeeze-slow_squeeze) · [stretch](#stretch) · [press, press_by](#press-press_by) · [swing, swing_by](#swing-swing_by) · [brak](#brak) · [rolled, rolled_by](#rolled-rolled_by) · [segment](#segment) · [filter_when](#filter_when)
@@ -94,13 +94,29 @@ d1 << s("bd sn").off("e", crush(4))
 
 ### d1 to d16
 
-The slots that play patterns. `d1 << ...` replaces what the slot is playing and `d1.silence()` stops it. `d1.mute()` silences it for now and `d1.unmute()` brings it back.
+The slots that play patterns. `d1 << ...` replaces what the slot is playing and `d1.silence()` stops it.
 
 ```python
 d1 << s("bd*4")
-d1.mute()
-d1.unmute()
 d1.silence()
+```
+
+### mute, unmute, solo, unsolo, unmute_all, unsolo_all
+
+`d1.mute()` silences a slot for now and `d1.unmute()` brings it back. `d1.solo()` silences all others until `d1.unsolo()`. Several slots can be solo at once, and a slot that is solo is heard even if it is muted.
+`unmute_all()` and `unsolo_all()` do this for all slots. Everything stays muted or solo after `hush()`.
+
+```python
+d1 << s("bd*4")
+d2 << s("hh*8")
+
+d1.solo()
+
+unsolo_all()
+
+d2.mute()
+
+unmute_all()
 ```
 
 ### p

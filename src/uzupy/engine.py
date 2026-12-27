@@ -75,6 +75,7 @@ class Engine:
         self._history: dict[Key, list[Pattern]] = {}  # as they were written, the newest first
         self._effect: Callable[[Pattern], Pattern] = lambda pattern: pattern
         self._muted: set[Key] = set()
+        self._solo: set[Key] = set()
         self._errors: dict[Key, str] = {}
         self._position = Fraction(0)
         self._thread: threading.Thread | None = None
@@ -134,6 +135,24 @@ class Engine:
     def mute(self, key: Key, on: bool) -> None:
         with self._lock:
             (self._muted.add if on else self._muted.discard)(key)
+
+    def unmute_all(self) -> None:
+        with self._lock:
+            self._muted.clear()
+
+    def solo(self, key: Key, on: bool) -> None:
+        """While any slot is solo, only those are heard, even if they are muted. As in Tidal, hush keeps it."""
+        with self._lock:
+            if on and key not in self._history:  # it would silence everything
+                raise ValueError(f"{_name(key)} has not played anything yet")
+            (self._solo.add if on else self._solo.discard)(key)
+
+    def unsolo_all(self) -> None:
+        with self._lock:
+            self._solo.clear()
+
+    def _is_heard(self, key: Key) -> bool:
+        return key in self._solo if self._solo else key not in self._muted
 
     def set_cps(self, cps: float) -> None:
         with self._lock:
@@ -212,7 +231,7 @@ class Engine:
             self._position = end
             haps = []
             for key, pattern in self._patterns.items():
-                if key in self._muted:
+                if not self._is_heard(key):
                     continue
                 try:
                     haps += [(key, h) for h in self._effect(pattern).query(begin, end) if _is_sent(h)]
@@ -262,7 +281,7 @@ class Engine:
         return out, busses
 
     def _report_once(self, key: Key, error: Exception) -> None:
-        text = f"{key if key == 'once' else repr(Slot(key))[1:-1]}: {type(error).__name__}: {error}"
+        text = f"{key if key == 'once' else _name(key)}: {type(error).__name__}: {error}"
         if self._errors.get(key) != text:
             self._errors[key] = text
             self.report(text)
@@ -329,8 +348,19 @@ class Slot:
     def unmute(self) -> None:
         engine().mute(self.key, False)
 
+    def solo(self) -> None:
+        """Silences all others for now. Several slots can be solo at once."""
+        engine().solo(self.key, True)
+
+    def unsolo(self) -> None:
+        engine().solo(self.key, False)
+
     def __repr__(self) -> str:
-        return f"<d{self.key}>" if self.key in range(1, _SLOTS + 1) else f"<p({self.key!r})>"
+        return f"<{_name(self.key)}>"
+
+
+def _name(key: Key) -> str:
+    return f"d{key}" if key in range(1, _SLOTS + 1) else f"p({key!r})"
 
 
 _SLOTS = 16
@@ -364,6 +394,16 @@ once = _Once()
 def hush() -> None:
     """Stops everything."""
     engine().hush()
+
+
+def unmute_all() -> None:
+    """Brings back everything that was muted."""
+    engine().unmute_all()
+
+
+def unsolo_all() -> None:
+    """Ends every solo, so that all slots are heard again."""
+    engine().unsolo_all()
 
 
 def panic() -> None:
@@ -411,4 +451,5 @@ def superdirt(host: str = "127.0.0.1", port: int = 57120, latency: float = 0.2) 
 __all__ = [
     *(f"d{i}" for i in range(1, _SLOTS + 1)),
     "all", "getnow", "hush", "once", "p", "panic", "reset_cycles", "set_cycle", "setcps", "superdirt",
+    "unmute_all", "unsolo_all",
 ]

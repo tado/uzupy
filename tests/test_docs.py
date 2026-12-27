@@ -11,7 +11,7 @@ from unittest import mock
 import uzupy
 from uzupy import Pattern, controls
 from uzupy import engine as engine_module
-from uzupy.engine import Engine
+from uzupy.engine import Engine, Slot
 from uzupy.live import Session
 
 ROOT = Path(__file__).parent.parent
@@ -96,12 +96,12 @@ class DocsTest(unittest.TestCase):
         mi = REFERENCE.split("All of the controls:")[1].split("\n## ")[0]
         described.update(re.findall(r"`(\w+)`", mi))
         described.update(f"d{i}" for i in range(1, 17))
-        names = {*uzupy.__all__, *(name for name in dir(Pattern) if not name.startswith("_")), "engine"}
+        names = {*uzupy.__all__, *(name for name in dir(Pattern) + dir(Slot) if not name.startswith("_")), "engine"}
         names -= {*controls.BUSSES, *controls._SUPERFM, "query"}
         self.assertEqual(sorted(names - described), [])
 
     def test_the_reference_has_only_real_names(self):
-        names = {*uzupy.__all__, *dir(Pattern)}
+        names = {*uzupy.__all__, *dir(Pattern), *dir(Slot)}
         for heading in re.findall(r"^### ([a-z]\w*(?:, \w+)*)$", REFERENCE, re.M):
             for name in heading.split(", "):
                 with self.subTest(name):

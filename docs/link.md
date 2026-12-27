@@ -61,6 +61,6 @@ uzupy sends sounds ahead of time so that they are heard on the beat. The sound h
 all(nudge(-0.01))
 ```
 
-`all(lambda x: x)` takes that away.
+`all(id)` takes that away.
 
 If the apps do not find each other, check that the computers are in the same network and that no firewall is in the way. If macOS asks whether VS Code may find devices on your local network, allow it.

@@ -482,7 +482,7 @@ def getnow() -> float:
 
 
 def all(f: Any) -> Any:
-    """Applies a transform to everything, as in all(hurry(2)) or all(lpf(500)). all(lambda x: x) takes it away.
+    """Applies a transform to everything, as in all(hurry(2)) or all(lpf(500)). all(id) takes it away.
 
     With a list or the like it is still Python's own all.
     """

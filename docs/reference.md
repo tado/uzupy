@@ -33,7 +33,7 @@ A pattern describes what happens in each cycle. Play one by sending it to a slot
 d1 << s("bd sn").fast(2).room(0.3)
 ```
 
-- **Transforms work on their own too.** `.fast(2)` on a pattern and `fast(2)` as an argument are the same, as in `jux(fast(2))`. They can be chained, as in `every(3, fast(2).rev())`, and `lambda p: p.fast(2)` works as well.
+- **Transforms work on their own too.** `.fast(2)` on a pattern and `fast(2)` as an argument are the same, as in `jux(fast(2))`. They can be chained, as in `every(3, fast(2).rev())`, and `lambda p: p.fast(2)` works as well. `id` changes nothing, as in `off(3/16, id)`.
 - **Most numbers can be patterns.** Write `.fast("<1 2>")` to change the number every cycle.
 - **Lists are given one by one**, as in `.layer(rev, fast(2))`. A Python list works as well.
 - **Order matters.** Transforms are applied from left to right.
@@ -173,11 +173,11 @@ reset_cycles()
 
 ### all
 
-`all(f)` applies a transform to everything that plays. `all(lambda x: x)` takes it away.
+`all(f)` applies a transform to everything that plays. `all(id)` takes it away.
 
 ```python
 all(lpf(800))
-all(lambda x: x)
+all(id)
 ```
 
 ### trigger, qtrigger, qt, mtrigger, mt, trigger_with
@@ -673,10 +673,12 @@ d1 << s("bd sn cp hh").layer(rev, fast(2))
 
 ### off
 
-`off(time, f)` plays a copy later, with a transform applied.
+`off(time, f)` plays a copy later, with a transform applied. With `id` the copy stays as it is.
 
 ```python
 d1 << note("0 3 7").s("superpiano").off(1/8, add(note(12)))
+
+d1 << s("bd sn").off(3/16, id)
 ```
 
 ### echo, echo_with

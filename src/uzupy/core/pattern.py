@@ -618,10 +618,12 @@ def _progress(start: Any, cycles: Any) -> Pattern:
 def as_transform(f: Any) -> Callable[[Pattern], Pattern]:
     """Turns the f given to every, jux and so on into a function.
 
-    A pattern such as room(0.9) means the same as # room 0.9.
+    A pattern such as room(0.9) means the same as # room 0.9, and id changes nothing, as in Tidal.
     """
     if isinstance(f, Pattern):
         return lambda p: p.set(f)
+    if f is id:  # Python's own, which would give a number
+        return lambda p: p
     if callable(f):
         return f
     raise TypeError(f"expected a transform such as rev or fast(2): {f!r}")

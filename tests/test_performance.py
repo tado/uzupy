@@ -129,7 +129,7 @@ class AllTest(PlayingTest):
         self.run_for(1)
         self.engine.once(s("cp"))
         self.assertEqual({v["s"]: v.get("speed") for _, v in self.out.events[-3:]}, {"bd": 2, "hh": 2, "cp": 2})
-        all(lambda x: x)
+        all(id)
         self.run_for(1)
         self.assertNotIn("speed", self.out.events[-1][1])
 
@@ -187,7 +187,7 @@ class NamesTest(unittest.TestCase):
             self.assertTrue(hasattr(uzupy, name), name)
 
     def test_common_names_of_python_stay(self):
-        for name in ("range", "len", "list", "sum", "print", "min", "max", "sorted", "map", "abs", "round", "set"):
+        for name in ("range", "len", "list", "sum", "print", "min", "max", "sorted", "map", "abs", "round", "set", "id"):
             self.assertNotIn(name, uzupy.__all__)
         self.assertEqual(uzupy.engine, engine_module)
 
@@ -195,6 +195,19 @@ class NamesTest(unittest.TestCase):
         want = repr(s("bd sn").jux(rev))
         self.assertEqual(repr(s("bd sn").jux(rev())), want)
         self.assertEqual(repr(s("bd sn").jux(lambda p: p.rev())), want)
+
+    def test_id_changes_nothing(self):
+        for f in (
+            lambda same: s("bd sn").off(3 / 16, same),
+            lambda same: s("bd sn").jux(same),
+            lambda same: s("bd sn").layer(same, fast(2)),
+            lambda same: s("bd sn").spreadf(same, rev),
+            lambda same: s("bd sn").inside(2, same),
+            lambda same: s("bd sn").sometimes(same),
+            lambda same: uzupy.ur(2, "a:x", {"a": s("bd sn")}, {"x": same}),
+        ):
+            self.assertEqual(repr(f(id)(0, 4)), repr(f(lambda p: p)(0, 4)))
+        self.assertEqual(repr(s("bd sn").superimpose(id)(0, 1)), repr(uzupy.stack(s("bd sn"), s("bd sn"))(0, 1)))
 
     def test_mi_ugens(self):
         value = s("plaits").engine(3).lpg(0.5, 0.2).verb(0.8, 0.5, 0.7, 0.2)(0, 1)[0].value

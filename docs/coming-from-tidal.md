@@ -84,7 +84,7 @@ A dot at the start means that it is chained to a pattern, as in `s("bd sn").ply(
 | `d1 $ mtrigger 4 $ s "bd sn"` or `d1 $ mt 4 $ s "bd sn"` | `d1 << s("bd sn").mtrigger(4)` or `d1 << s("bd sn").mt(4)` |
 | `d1 $ triggerWith ((/4) . fromIntegral . ceiling . (*4)) $ s "bd"` | `d1 << s("bd").trigger_with(lambda t: round(t * 4) / 4)` |
 | `d1 $ qtrigger $ filterWhen (>=0) $ s "bd sn"` | `d1 << s("bd sn").filter_when(lambda t: t >= 0).qtrigger()` |
-| `all $ hurry 2`, and `all id` to end it | `all(hurry(2))`, and `all(lambda x: x)` to end it |
+| `all $ hurry 2`, and `all id` to end it | `all(hurry(2))`, and `all(id)` to end it |
 | `once $ s "bd"` | `once << s("bd")` |
 | `mute 1` / `unmute 1` / `unmuteAll` | `d1.mute()` / `d1.unmute()` / `unmute_all()` |
 | `solo 1` / `unsolo 1` / `unsoloAll` | `d1.solo()` / `d1.unsolo()` / `unsolo_all()` |
@@ -132,7 +132,7 @@ A dot at the start means that it is chained to a pattern, as in `s("bd sn").ply(
 | `stretch $ ...` | `.stretch()` |
 | `0.25 <~ (s "bd sn")` or `rotL 0.25 $ s "bd sn"` | `s("bd sn").early(0.25)` |
 | `0.25 ~> (s "bd sn")` or `rotR 0.25 $ s "bd sn"` | `s("bd sn").late(0.25)` |
-| `off "e" (# crush 4) $ ...` | `.off("e", crush(4))` |
+| `off "e" (# crush 4) $ ...` / `off (3/16) id $ ...` | `.off("e", crush(4))` / `.off(3/16, id)` |
 | `press $ ...` / `pressBy "<0 0.25>" $ ...` | `.press()` / `.press_by("<0 0.25>")` |
 | `spin 4 $ ...` | `.spin(4)` |
 | `weave 16 (pan sine) [s "bd sn", s "casio*2"]` | `weave(16, pan(sine), s("bd sn"), s("casio*2"))` |

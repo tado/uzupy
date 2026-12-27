@@ -74,7 +74,9 @@ A dot at the start means that it is chained to a pattern, as in `s("bd sn").ply(
 |---|---|
 | `resetCycles` / `setCycle 8` | `reset_cycles()` / `set_cycle(8)` |
 | `getnow` | `getnow()` |
-| `setcps 0.6` | `setcps(0.6)` |
+| `setcps 0.6` / `setbpm 125` | `setcps(0.6)` / `setbpm(125)` |
+| `getcps` / `getbpm` | `getcps()` / `getbpm()` |
+| `enableLink` / `disableLink` | `enable_link()` / `disable_link()` |
 | `d1 $ trigger $ s "bd sn"` | `d1 << s("bd sn").trigger()` |
 | `d1 $ qtrigger $ s "bd sn"` or `d1 $ qt $ s "bd sn"` | `d1 << s("bd sn").qtrigger()` or `d1 << s("bd sn").qt()` |
 | `d1 $ mtrigger 4 $ s "bd sn"` or `d1 $ mt 4 $ s "bd sn"` | `d1 << s("bd sn").mtrigger(4)` or `d1 << s("bd sn").mt(4)` |
@@ -274,5 +276,7 @@ The results are compared with those of the real Tidal in `tests/golden`. These f
 - `rolled` strums all notes with the same time, also those in `n("0 1, 4 5")`. Tidal leaves these as they are.
 - `ur` and `inhabit` report a name that does not exist. In Tidal it is silent.
 - `d1.solo()` reports an error if `d1` has not played anything yet. Tidal ignores it without a message.
+- With [Ableton Link](link.md), sounds are heard on the beat of the other apps. With its default settings, Tidal plays them 0.2 seconds earlier.
+- With Ableton Link, `reset_cycles()` and `set_cycle()` play the end of the cycle before until the new one starts with the next bar. In Tidal it is silent until then.
 
-Not included: Ableton Link, and Tidal's functions that are not in its reference.
+Not included: Tidal's functions that are not in its reference.

@@ -5,7 +5,7 @@ If you know Tidal, [Coming from Tidal](coming-from-tidal.md) shows the same func
 
 - **[Basics](#basics)**
 - **[Mini-notation](#mini-notation)**: [Notes, lengths and chords](#notes-lengths-and-chords)
-- **[Playing](#playing)**: [d1 to d16](#d1-to-d16) · [mute, unmute, solo, unsolo, unmute_all, unsolo_all](#mute-unmute-solo-unsolo-unmute_all-unsolo_all) · [p](#p) · [once](#once) · [hush, panic](#hush-panic) · [setcps](#setcps) · [getnow, set_cycle, reset_cycles](#getnow-set_cycle-reset_cycles) · [all](#all) · [trigger, qtrigger, qt, mtrigger, mt, trigger_with](#trigger-qtrigger-qt-mtrigger-mt-trigger_with) · [superdirt](#superdirt) · [draw_line](#draw_line)
+- **[Playing](#playing)**: [d1 to d16](#d1-to-d16) · [mute, unmute, solo, unsolo, unmute_all, unsolo_all](#mute-unmute-solo-unsolo-unmute_all-unsolo_all) · [p](#p) · [once](#once) · [hush, panic](#hush-panic) · [setcps, setbpm, getcps, getbpm](#setcps-setbpm-getcps-getbpm) · [enable_link, disable_link](#enable_link-disable_link) · [getnow, set_cycle, reset_cycles](#getnow-set_cycle-reset_cycles) · [all](#all) · [trigger, qtrigger, qt, mtrigger, mt, trigger_with](#trigger-qtrigger-qt-mtrigger-mt-trigger_with) · [superdirt](#superdirt) · [draw_line](#draw_line)
 - **[Making patterns](#making-patterns)**: [mini](#mini) · [pure, silence](#pure-silence) · [stack, overlay](#stack-overlay) · [cat](#cat) · [seq, fastcat](#seq-fastcat) · [timecat](#timecat) · [randcat, wrandcat](#randcat-wrandcat) · [append, fast_append](#append-fast_append) · [wedge](#wedge) · [run, scan](#run-scan) · [step, steps](#step-steps) · [permstep](#permstep) · [lindenmayer](#lindenmayer) · [flatpat](#flatpat) · [const](#const)
 - **[Combining values](#combining-values)**: [set](#set) · [add, sub, mul, div, mod](#add-sub-mul-div-mod) · [keep](#keep)
 - **[Time](#time)**: [fast, slow](#fast-slow) · [hurry](#hurry) · [early, late](#early-late) · [rev](#rev) · [fast_gap](#fast_gap) · [compress, zoom](#compress-zoom) · [within](#within) · [inside, outside](#inside-outside) · [fast_squeeze, slow_squeeze](#fast_squeeze-slow_squeeze) · [stretch](#stretch) · [press, press_by](#press-press_by) · [swing, swing_by](#swing-swing_by) · [brak](#brak) · [rolled, rolled_by](#rolled-rolled_by) · [segment](#segment) · [filter_when](#filter_when)
@@ -143,17 +143,29 @@ once << s("trump")
 hush()
 ```
 
-### setcps
+### setcps, setbpm, getcps, getbpm
 
-`setcps(cps)` sets the tempo in cycles per second. For 125 beats per minute with 4 beats per cycle, write `125 / 60 / 4`. To change the tempo within a pattern, use the control `cps`.
+`setcps(cps)` sets the tempo in cycles per second. `setbpm(bpm)` sets it in beats per minute, with 4 beats per cycle, so `setbpm(125)` is the same as `setcps(125 / 60 / 4)`. `getcps()` and `getbpm()` give the current tempo. To change the tempo within a pattern, use the control `cps`.
 
 ```python
-setcps(125 / 60 / 4)
+setcps(0.6)
+
+setbpm(125)
+
+print(getbpm())
+```
+
+### enable_link, disable_link
+
+`enable_link()` plays in time with Ableton Live and other apps on the network that use Ableton Link. They then share the tempo and the place in the bar. `disable_link()` goes on alone. [Ableton Link](link.md) says more.
+
+```python
+enable_link()
 ```
 
 ### getnow, set_cycle, reset_cycles
 
-`getnow()` gives the current time in cycles. `set_cycle(cycle)` jumps to another one, and `reset_cycles()` goes back to 0.
+`getnow()` gives the current time in cycles. `set_cycle(cycle)` jumps to another one, and `reset_cycles()` goes back to 0. With [Ableton Link](link.md#what-is-shared) the new cycle starts with the next bar.
 
 ```python
 reset_cycles()

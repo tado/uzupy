@@ -1,4 +1,4 @@
-"""The clock and scheduler. Play with d1 << pattern.
+"""The scheduler. Play with d1 << pattern.
 
 Every 50 ms it asks the patterns for the next 50 ms of events and hands them to the
 output with the time each should sound. The output is what plays them exactly on time.
@@ -16,6 +16,7 @@ from fractions import Fraction
 from math import floor
 from typing import Any
 
+from .clock import BEATS, Clock, LinkClock
 from .core.pattern import Hap, Pattern, as_transform, pure, reify, silence
 from .core.state import Stateful
 from .inputs import ControlInput
@@ -23,36 +24,12 @@ from .library.performance import played_at
 from .outputs.superdirt import Bus, SuperDirt
 
 TICK = 0.05
-DEFAULT_CPS = 0.5625  # Tidal's default
+JUMP = 0.1  # seconds. Link moves the clock by more than this when it joins other apps
 HISTORY = 32  # how many earlier patterns of each slot are kept for transitions
 _ORBITS = 12  # d1 to d12 each have an orbit of their own, as in Tidal
 
 Key = int | str  # d1 is 1, and p("drums") is "drums"
 Change = Callable[[Fraction, list[Pattern]], Pattern]
-
-
-class Clock:
-    """Maps real time to cycles. Changing the tempo does not make the position jump."""
-
-    def __init__(self, cps: float = DEFAULT_CPS, now: Callable[[], float] = time.perf_counter):
-        self.now, self.cps = now, cps
-        self._time, self._cycle = now(), 0.0
-
-    def cycle_at(self, t: float) -> float:
-        return self._cycle + (t - self._time) * self.cps
-
-    def time_at(self, cycle: float) -> float:
-        return self._time + (cycle - self._cycle) / self.cps
-
-    def set_cps(self, cps: float, cycle: float) -> None:
-        """Changes the tempo from the given cycle on."""
-        if not cps > 0:
-            raise ValueError("the tempo must be greater than 0")
-        self._time, self._cycle, self.cps = self.time_at(cycle), cycle, float(cps)
-
-    def renumber(self, old: float, new: float) -> None:
-        """Makes the time of the cycle old the time of the cycle new."""
-        self._time, self._cycle = self.time_at(old), new
 
 
 def _report(message: str) -> None:
@@ -121,9 +98,10 @@ class Engine:
             _check(hap)
         with self._lock:
             self._errors.pop("once", None)
-            clock = Clock(self.clock.cps, self.clock.now)
+            cps = self.clock.cps
+            clock = Clock(cps, self.clock.now)
             events = self._events([("once", h) for h in haps], clock)
-            if clock.cps != self.clock.cps:
+            if clock.cps != cps:
                 self.set_cps(clock.cps)
         self._send(*events)
 
@@ -162,8 +140,26 @@ class Engine:
     def set_cycle(self, cycle: Any) -> None:
         """Changes the count of cycles. The music goes on from there without a gap."""
         with self._lock:
-            self.clock.renumber(float(self._position), float(cycle))
-            self._position = _exact(cycle)
+            self._position = _exact(self.clock.renumber(float(self._position), float(cycle)))
+
+    def set_link(self, on: bool) -> None:
+        """Plays in time with other apps through Ableton Link, or alone again."""
+        with self._lock:
+            if on and not isinstance(self.clock, LinkClock):
+                self.clock = LinkClock(self.clock, lambda: getattr(self.output, "latency", 0.0), self.report)
+            elif not on and isinstance(self.clock, LinkClock):
+                self.clock = self.clock.leave()
+
+    def _follow(self) -> None:
+        """Takes over what other apps have changed.
+
+        When Link joins them, the place in the cycle changes. The music then goes on at the new place,
+        since waiting for it or catching up with it would leave a gap or play a lot at once.
+        """
+        at = self.clock.time_at(float(self._position))
+        self.clock.update()
+        if abs(self.clock.time_at(float(self._position)) - at) > JUMP:
+            self._position = _exact(self.clock.cycle_at(at))
 
     def cycle(self) -> float:
         """The current time in cycles."""
@@ -219,6 +215,7 @@ class Engine:
     def tick(self) -> None:
         """Sends the events from where the last tick ended up to now + TICK."""
         with self._lock:
+            self._follow()
             now, clock = self.clock.now(), self.clock
             end = _exact(clock.cycle_at(now + TICK))
             begin = self._position
@@ -420,6 +417,31 @@ def setcps(cps: float) -> None:
     engine().set_cps(cps)
 
 
+def getcps() -> float:
+    """The tempo in cycles per second."""
+    return engine().clock.cps
+
+
+def setbpm(bpm: float) -> None:
+    """Sets the tempo in beats per minute, with 4 beats in a cycle."""
+    setcps(bpm / 60 / BEATS)
+
+
+def getbpm() -> float:
+    """The tempo in beats per minute, with 4 beats in a cycle."""
+    return round(getcps() * 60 * BEATS, 3)
+
+
+def enable_link() -> None:
+    """Plays in time with Ableton Live and other apps on the network that use Ableton Link."""
+    engine().set_link(True)
+
+
+def disable_link() -> None:
+    """Goes on alone, with the same tempo."""
+    engine().set_link(False)
+
+
 def set_cycle(cycle: Any) -> None:
     """Changes the count of cycles, for example to jump to another part of a piece."""
     engine().set_cycle(cycle)
@@ -452,6 +474,6 @@ def superdirt(host: str = "127.0.0.1", port: int = 57120, latency: float = 0.2) 
 
 __all__ = [
     *(f"d{i}" for i in range(1, _SLOTS + 1)),
-    "all", "getnow", "hush", "once", "p", "panic", "reset_cycles", "set_cycle", "setcps", "superdirt",
-    "unmute_all", "unsolo_all",
+    "all", "disable_link", "enable_link", "getbpm", "getcps", "getnow", "hush", "once", "p", "panic", "reset_cycles",
+    "set_cycle", "setbpm", "setcps", "superdirt", "unmute_all", "unsolo_all",
 ]

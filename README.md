@@ -181,6 +181,16 @@ d1.silence()
 hush()
 ```
 
+### Playing in time with other apps
+
+[Ableton Link](docs/link.md) is built in. Run this line and switch on Link in Ableton Live or another app, and they share the tempo and the bars.
+
+```python
+enable_link()
+```
+
+You can also [play MIDI devices and use the knobs of a controller](docs/midi.md).
+
 ### Other folders and packages
 
 Your folder is an ordinary uv project. To use another Python package in your songs, add it there, for example with `uv add numpy`, and run "uzupy: Restart".
@@ -224,6 +234,7 @@ If uzupy is not set up there yet, it offers to do so when you run a block, so fo
 | `# nTake "a" [0,2,3]` / `# nCount "a"` | `.n(take("a", [0, 2, 3]))` / `.n(count("a"))` |
 | `setF "a" 3`, then `# n "^a"` | `set_state("a", 3)`, then `.n("^a")` |
 | `drawLine "a b*2"` | `draw_line("a b*2")` |
+| `setbpm 125` / `enableLink` | `setbpm(125)` / `enable_link()` |
 
 Mind the order: Tidal applies functions from bottom to top, uzupy from top to bottom.
 
@@ -245,16 +256,17 @@ The [reference](docs/reference.md) describes every function with an example. In 
 - **Random choice**: `choose` `cycle_choose` `wchoose` `degrade_by` `randrun` `markov_pat`. Each option of `choose` is a single value. To pick from a Python list, write `choose(*names)`
 - **Scales**: `scale("major", "0 .. 7")`, with all 76 scales from Tidal, listed by `scale_list`. Add your own with `get_scale`
 - **Whole pieces**: `ur` `seq_p` `seq_p_loop` `fade_in` `fade_out`
-- **Playing**: `d1` to `d16`, `p("any name")`, `.silence()` `.mute()` `.unmute()` `.solo()` `.unsolo()`, and `unmute_all()` `unsolo_all()` `once` `hush()` `panic()` `setcps()` `reset_cycles()` `set_cycle()` `superdirt(port=...)`. `all` applies a transform to everything. A pattern with `.qtrigger()` starts from its beginning when you run it. `d1` to `d12` each have effects such as `room` and `delay` of their own, and all other slots share those of `d1` unless you set `.orbit()`
+- **Playing**: `d1` to `d16`, `p("any name")`, `.silence()` `.mute()` `.unmute()` `.solo()` `.unsolo()`, and `unmute_all()` `unsolo_all()` `once` `hush()` `panic()` `setcps()` `setbpm()` `reset_cycles()` `set_cycle()` `superdirt(port=...)`. `all` applies a transform to everything. A pattern with `.qtrigger()` starts from its beginning when you run it. `d1` to `d12` each have effects such as `room` and `delay` of their own, and all other slots share those of `d1` unless you set `.orbit()`
 - **Transitions**: `xfade` `clutch` `interpolate` `anticipate`, each with a version that takes the number of cycles (`xfade_in`), and `jump` `jump_in` `jump_mod` `wait` `wait_t` `wash` `wash_in` `histpan`. As in Tidal, `interpolate` stays tied to the old pattern even after it has finished, so the new one only sounds where the old one does. To end that, run the new pattern again with `d1 <<`
 - **State**: `take` `count` `count_to` give a new value to every event that is played. `set_state` stores a value or a pattern, and `"^name"` reads it
+- **Ableton Link**: `enable_link()` keeps uzupy in time with Ableton Live and other apps on the network, and `disable_link()` ends it. See [Ableton Link](docs/link.md)
 - **MIDI**: play devices with `.s("midi")` and `midichan` `cc` `ccn` `ccv` and so on, and use the knobs of a controller with `ctrl_in(23)` or `"^23"`. See [MIDI](docs/midi.md)
 - **Drawing**: `draw_line` prints a pattern as text
 - **Controls**: the effects and synth parameters of SuperDirt, listed in `src/uzupy/controls.py`. Send anything else with `.ctrl(name=value)`. With control busses, such as `.lpfbus(1, sine.range(200, 4000).segment(64))`, they change while a sound is playing
 
 If you run just a pattern, such as `s("bd*4").every(2, rev)`, the events of its first cycle appear under `uzupy` in the Output panel.
 
-Not included yet: Ableton Link and 31-EDO, among others.
+Not included yet: 31-EDO, among others.
 
 ## Structure
 
@@ -268,7 +280,8 @@ src/uzupy/
 ├── lookup.py      finds names and suggests similar ones
 ├── controls.py    s, note, room and so on
 ├── transforms.py  lets you pass rev or fast(2) as an argument, as in jux(rev)
-├── engine.py      the clock and scheduler, d1 to d16, p and once
+├── clock.py       the tempo and the count of cycles, alone or with Ableton Link
+├── engine.py      the scheduler, d1 to d16, p and once
 ├── transitions.py xfade and other ways to change patterns
 ├── draw.py        draw_line
 ├── outputs/       OSC and SuperDirt
@@ -313,8 +326,12 @@ from the [Tidal source code](https://codeberg.org/uzu/tidal) (version 1.10, GPL-
 
 The sound comes from [SuperDirt](https://github.com/musikinformatik/SuperDirt), a separate program that you install yourself.
 
+[Ableton Link](https://github.com/Ableton/link) is used through [LinkPython-extern](https://github.com/thegamecracks/link-python), which uv installs together with uzupy.
+
 ## License
 
 GPL-3.0-or-later, the same license as Tidal. See [LICENSE](LICENSE) for the full text.
+
+Ableton Link has a license of its own, GPL-2.0-or-later, which allows this use.
 
 The license covers the code of uzupy, not the music you make with it.

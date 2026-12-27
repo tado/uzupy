@@ -14,10 +14,13 @@ from uzupy import engine as engine_module
 from uzupy.engine import Engine, Slot
 from uzupy.live import Session
 
+from .test_link import OfflineLink
+
 ROOT = Path(__file__).parent.parent
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 REFERENCE = (ROOT / "docs" / "reference.md").read_text(encoding="utf-8")
 FROM_TIDAL = (ROOT / "docs" / "coming-from-tidal.md").read_text(encoding="utf-8")
+LINK = (ROOT / "docs" / "link.md").read_text(encoding="utf-8")
 MIDI = (ROOT / "docs" / "midi.md").read_text(encoding="utf-8")
 FIRST = (ROOT / "examples" / "first.py").read_text(encoding="utf-8")
 
@@ -68,6 +71,10 @@ class DocsTest(unittest.TestCase):
         silent = mock.patch.object(engine_module, "SuperDirt", lambda *args, **kwargs: SilentOutput())
         silent.start()
         self.addCleanup(silent.stop)
+        # Nor must enable_link() disturb a Link session on the network.
+        offline = mock.patch("_link.Link", OfflineLink)
+        offline.start()
+        self.addCleanup(offline.stop)
 
     def run_all(self, code):
         session = Session()
@@ -77,7 +84,7 @@ class DocsTest(unittest.TestCase):
                 self.assertTrue(result["ok"], result.get("error"))
 
     def test_examples(self):
-        for text in (README, REFERENCE, FROM_TIDAL, MIDI):
+        for text in (README, REFERENCE, FROM_TIDAL, MIDI, LINK):
             self.run_all(b for example in re.findall(r"```python\n(.*?)```", text, re.S) for b in blocks(example))
         self.run_all(blocks(FIRST))
 
@@ -120,12 +127,12 @@ class DocsTest(unittest.TestCase):
         self.assertEqual(set(re.findall(r"`(\w+)`", no_bus)), controls._NO_BUS)
 
     def test_links(self):
-        for text in (README, REFERENCE, FROM_TIDAL, MIDI):
+        for text in (README, REFERENCE, FROM_TIDAL, MIDI, LINK):
             anchors = [re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#+ (.*)$", text, re.M)]
             for link in re.findall(r"\]\(#([^)]+)\)", text):
                 with self.subTest(link):
                     self.assertEqual(anchors.count(link), 1)
-        for file, text in (("README.md", README), ("docs/reference.md", REFERENCE), ("docs/x.md", FROM_TIDAL), ("docs/x.md", MIDI)):
+        for file, text in (("README.md", README), ("docs/reference.md", REFERENCE), ("docs/x.md", FROM_TIDAL), ("docs/x.md", MIDI), ("docs/x.md", LINK)):
             for link in re.findall(r"\]\((?!#|https?:)([^)#]+)", text):
                 with self.subTest(link):
                     self.assertTrue((ROOT / file).parent.joinpath(link).exists())

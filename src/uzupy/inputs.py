@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable
 
 from .core.pattern import pure
-from .core.state import states
+from .core.state import missing, states
 from .outputs import osc
 
 PORT = 6010  # the same as Tidal
@@ -47,8 +47,11 @@ class ControlInput:
                 pass  # not OSC, or a kind of value that is of no use here
 
     def _open(self) -> socket.socket:
-        """Waits until the port is free. After a restart, the old process may still have it for a moment."""
-        tries = 0
+        """Waits until the port is free. After a restart, the old process may still have it for a moment.
+
+        This only matters to those who use values from outside, so nobody else hears about it.
+        """
+        tries, reported = 0, False
         while True:
             sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             try:
@@ -57,9 +60,10 @@ class ControlInput:
             except OSError:
                 sock.close()
             tries += 1
-            if tries == 5:
+            if tries >= 5 and not reported and (names := sorted(missing)):
+                reported = True
                 self.report(
-                    f"Cannot receive values from MIDI controllers, since port {self.port} is in use. "
+                    f"Cannot receive a value for {names[0]}, since port {self.port} is in use. "
                     "Is Tidal or another uzupy running?"
                 )
             time.sleep(RETRY)

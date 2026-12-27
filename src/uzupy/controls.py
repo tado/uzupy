@@ -209,7 +209,9 @@ def _pair(first: str, second: str, doc: str) -> Callable[[Any], Pattern]:
     def split(v: Any) -> dict:
         if isinstance(v, Stateful):
             return {first: v.then(split)}
-        a, colon, b = str(v).partition(":")
+        if not isinstance(v, str):
+            return {first: v}
+        a, colon, b = v.partition(":")
         try:
             return {first: as_number(a), second: as_number(b)} if colon else {first: as_number(a)}
         except ValueError:
@@ -227,9 +229,9 @@ midichan = _control("midichan")
 ccn = _control("ccn")
 ccv = _control("ccv")
 cc = _pair("ccn", "ccv", """A control change: cc("74:100") sets number 74 to 100.""")
-val = _control("val", "int")
+val = _control("val")
 nrpn = _pair("nrpn", "val", """An NRPN: nrpn("300:5") sets number 300 to 5.""")
-KINDS["nrpn"] = "int"
+KINDS["nrpn"] = "number"
 progNum = _control("progNum")
 midibend = _control("midibend")
 miditouch = _control("miditouch")

@@ -6,9 +6,9 @@ import unittest
 from fractions import Fraction
 from unittest import mock
 
-from uzupy import ctrl, ctrl_in, note, s, set_state
+from uzupy import ctrl, ctrl_in, note, s, set_state, sine
 from uzupy import inputs
-from uzupy.core.state import states
+from uzupy.core.state import missing, states
 from uzupy.inputs import ControlInput, receive
 from uzupy.outputs import osc
 from uzupy.outputs.superdirt import SuperDirt
@@ -21,17 +21,27 @@ def values(pattern):
 class SendTest(unittest.TestCase):
     """The names and values are compared with those of Tidal in tests/golden."""
 
-    def test_types(self):
-        """The same types as Tidal: whole numbers for NRPNs and floats for the others."""
-        [value] = values(s("midi").note("e5").midichan(1).nrpn("300:5").prog_num(12).midicmd("start"))
+    def sent(self, pattern):
         output = SuperDirt()
         self.addCleanup(output._socket.close)
-        sent = {name: output._argument(name, v) for name, v in value.items()}
+        return [{name: output._argument(name, v) for name, v in value.items()} for value in values(pattern)]
+
+    def test_types(self):
+        [sent] = self.sent(s("midi").note("e5").midichan(1).nrpn("300:5").prog_num(12).midicmd("start"))
         self.assertEqual(
             {name: (type(v), v) for name, v in sent.items()},
-            {"s": (str, "midi"), "note": (float, 4), "midichan": (float, 1), "nrpn": (int, 300), "val": (int, 5),
+            {"s": (str, "midi"), "note": (float, 4), "midichan": (float, 1), "nrpn": (float, 300), "val": (float, 5),
              "progNum": (float, 12), "midicmd": (str, "start")},
         )
+
+    def test_synths_with_parameters_of_the_same_name(self):
+        """They are not about MIDI, so nothing may be lost. SuperCollider itself makes whole numbers for MIDI."""
+        for name in ("val", "nrpn", "ccn", "ccv", "midichan", "progNum", "midibend", "miditouch", "polyTouch"):
+            for value in (0.5, -1.25, Fraction(1, 4), 1e-7, 3):
+                with self.subTest(name=name, value=value):
+                    self.assertEqual(self.sent(s("mysynth").ctrl(**{name: value})), [{"s": "mysynth", name: value}])
+            self.assertEqual([v[name] for v in self.sent(s("mysynth*2").ctrl(**{name: "0.5 1.5"}))], [0.5, 1.5])
+            self.assertEqual(self.sent(ctrl(**{name: sine.segment(1)})), [{name: 0.5}])
 
     def test_pairs(self):
         self.assertEqual(values(s("midi").cc(74)), [{"s": "midi", "ccn": 74}])
@@ -45,8 +55,9 @@ class SendTest(unittest.TestCase):
 
 class ReceiveTest(unittest.TestCase):
     def setUp(self):
-        states.clear()
-        self.addCleanup(states.clear)
+        for names in (states, missing):
+            names.clear()
+            self.addCleanup(names.clear)
 
     def test_reading(self):
         filtered = s("bd").lpf(ctrl_in(23, 0.5).range(0, 1000))
@@ -74,8 +85,9 @@ class ReceiveTest(unittest.TestCase):
 
 class PortTest(unittest.TestCase):
     def setUp(self):
-        states.clear()
-        self.addCleanup(states.clear)
+        for names in (states, missing):
+            names.clear()
+            self.addCleanup(names.clear)
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             sock.bind(("127.0.0.1", 0))
             self.port = sock.getsockname()[1]
@@ -110,13 +122,21 @@ class PortTest(unittest.TestCase):
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as other:
                 other.bind(("127.0.0.1", self.port))
                 self.input.start()
+                set_state("a", 1)
+                values(s("bd sn").gain("^a"))
+                time.sleep(0.2)
+                self.assertEqual(self.reports, [])  # nobody waits for a value from outside
+                values(s("bd").lpf(ctrl_in(23, 0.5)))
                 for _ in range(300):
                     if self.reports:
                         break
                     time.sleep(0.01)
-            self.assertRegex(self.reports[0], f"port {self.port} is in use")
+                time.sleep(0.05)
             self.wait_for("23", 0.5, osc.message("/ctrl", ["23", 0.5]))
-        self.assertEqual(len(self.reports), 1)
+        self.assertEqual(
+            self.reports,
+            [f"Cannot receive a value for 23, since port {self.port} is in use. Is Tidal or another uzupy running?"],
+        )
 
 
 if __name__ == "__main__":

@@ -14,6 +14,8 @@ from .pattern import Hap, Pattern, _with_arg, pure, reify
 
 # What is remembered under each name: a number, the rest of a list, or a pattern given to set_state.
 states: dict[str, Any] = {}
+# The names that a pattern has looked for before there was a value.
+missing: set[str] = set()
 
 
 class Stateful:
@@ -110,6 +112,8 @@ def recall(name: str, convert: Callable[[str], Any]) -> Pattern:
 
     def q(b, e):
         value = states.get(name)
+        if value is None:
+            missing.add(name)
         if value is None or isinstance(value, Iterator):
             return []
         return [

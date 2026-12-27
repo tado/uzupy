@@ -84,4 +84,4 @@ d2 << s("hh*8").gain("^n36")
 
 - A value is used for the sounds that start after it comes in. It takes about a quarter of a second to hear it, since sounds are sent ahead of time.
 - Anything else that can send OSC works as well. Send `/ctrl` with a name and a value to port 6010.
-- Tidal listens on the same port, so only one of them can receive values at a time.
+- Tidal listens on the same port, so only one of them can receive values at a time. If a pattern waits for a value that cannot come in, uzupy says so.

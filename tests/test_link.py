@@ -15,10 +15,11 @@ from unittest import mock
 
 from _link import Link
 
-from uzupy import disable_link, enable_link, getbpm, getcps, reset_cycles, s, setbpm, setcps
+from uzupy import disable_link, enable_link, getbpm, getcps, reset_cycles, s, set_cycle, setbpm, setcps
 from uzupy import engine as engine_module
 from uzupy import live, settings
 from uzupy.engine import TICK, Clock, Engine
+from uzupy.settings import Settings
 
 
 class OfflineLink(Link):
@@ -36,8 +37,7 @@ class LinkTest(unittest.TestCase):
 
     def setUp(self):
         self.time, self.sounds, self.reports, self.links = 0.0, [], [], []
-        self.engine = Engine(self, Clock(0.5, lambda: self.time), wall=lambda: self.time, report=self.reports.append)
-        engine_module.use(self.engine)
+        self.start_engine()
         self.addCleanup(engine_module.use, None)
         test = self
 
@@ -58,6 +58,11 @@ class LinkTest(unittest.TestCase):
         for patch in (mock.patch("_link.Link", TestLink), mock.patch.object(engine_module, "LINK_WAIT", 0)):
             patch.start()
             self.addCleanup(patch.stop)
+
+    def start_engine(self, beats=4):
+        clock = Clock(0.5, lambda: self.time, beats)
+        self.engine = Engine(self, clock, wall=lambda: self.time, report=self.reports.append)
+        engine_module.use(self.engine)
 
     @staticmethod
     def micros(t):
@@ -81,11 +86,11 @@ class LinkTest(unittest.TestCase):
         f(state, self.micros(self.time))
         Link.commitAppSessionState(self.links[-1], state)
 
-    def assert_on_the_beat(self):
+    def assert_on_the_beat(self, beats=4):
         state = self.links[-1].captureAppSessionState()
         self.assertGreater(len(self.sounds), 2)
         for at, value in self.sounds:
-            self.assertAlmostEqual(state.beatAtTime(self.micros(at), 4), value["cycle"] * 4, places=4)
+            self.assertAlmostEqual(state.beatAtTime(self.micros(at), beats), value["cycle"] * beats, places=4)
 
     def assert_steps(self, times, step):
         for a, b in zip(times, times[1:]):
@@ -217,6 +222,19 @@ class LinkTest(unittest.TestCase):
             reset_cycles()
         self.assertEqual(self.engine._position, Fraction(-3, 4))
 
+    def test_the_next_bar(self):
+        """Link finds it only while others are there, so this just looks at what it is asked."""
+        self.start_engine(3)
+        enable_link()
+        with mock.patch.object(self.engine.clock, "_link") as link:
+            link.clock().micros.return_value = self.micros(self.time)
+            link.numPeers.return_value = 1
+            state = link.captureAppSessionState()
+            state.tempo.return_value, state.beatAtTime.return_value = 90, 13.5
+            set_cycle(5)
+        state.requestBeatAtTime.assert_called_once_with(15, mock.ANY, 3)
+        self.assertEqual(self.engine._position, 4.5)
+
     def test_limits(self):
         enable_link()
         for cps in (0, 0.05, 5):
@@ -238,8 +256,48 @@ class LinkTest(unittest.TestCase):
         self.assertEqual(self.reports, [f"Link: connected to {x}" for x in ("1 other app", "3 other apps", "no other apps")])
 
     def test_bpm_without_link(self):
-        setbpm(135)
-        self.assertEqual((getcps(), getbpm()), (0.5625, 135))
+        for beats, cps in ((4, 0.5625), (3, 0.75), (4.5, 0.5)):
+            with self.subTest(beats):
+                self.start_engine(beats)
+                setbpm(135)
+                self.assertEqual((getcps(), getbpm()), (cps, 135))
+
+    def test_beats_per_cycle(self):
+        """The cycles start together with the bars of an app that has as many beats in a bar."""
+        for beats in (3, 3.5, 8):
+            with self.subTest(beats):
+                self.start_engine(beats)
+                self.engine.play(1, s("bd*4"))
+                times = self.play(1.2)
+                enable_link()
+                self.assertEqual(getcps(), 0.5)
+                self.assertAlmostEqual(self.links[-1].captureAppSessionState().tempo(), 30 * beats, places=3)
+                times += self.play(2)
+                self.assert_steps(times, 0.5)
+                self.assert_on_the_beat(beats)
+
+                self.change(lambda state, now: state.setTempo(150, now))
+                self.assert_steps(self.play(4), beats * 60 / 150 / 4)
+                self.assertEqual(getbpm(), 150)
+                setbpm(120)
+                self.assert_steps(self.play(4), beats * 60 / 120 / 4)
+                self.assertAlmostEqual(self.links[-1].captureAppSessionState().tempo(), 120, places=3)
+
+                # Others join in the middle of a bar, and the count of cycles changes.
+                self.change(lambda state, now: state.forceBeatAtTime(state.beatAtTime(now, beats) + 1.25, now, beats))
+                set_cycle(16)
+                self.play(6)
+                self.assert_on_the_beat(beats)
+                state = self.links[-1].captureAppSessionState()
+                for at, value in self.sounds:
+                    if value["cycle"] % 1 == 0:
+                        phase = state.phaseAtTime(self.micros(at), beats)
+                        self.assertAlmostEqual(min(phase, beats - phase), 0, places=4)
+
+                disable_link()
+                self.assertEqual(getbpm(), 120)
+                setbpm(10)  # too slow for Link
+                self.assertAlmostEqual(getcps(), 10 / 60 / beats)
 
 
 class SettingsTest(unittest.TestCase):
@@ -257,34 +315,40 @@ class SettingsTest(unittest.TestCase):
     def write(self, text, folder="."):
         (self.folder / folder / "pyproject.toml").write_text(text, encoding="utf-8")
 
-    def test_link(self):
+    def test_settings(self):
         project = '[project]\nname = "songs"\n'
         for text, expected in (
-            (project, True),
-            (project + "[tool.uv]\npackage = false\n", True),
-            (project + "[tool.uzupy]\nlink = true\n", True),
-            (project + "[tool.uzupy]\nlink = false\n", False),
+            (project, Settings(link=False, beats_per_cycle=4)),
+            (project + "[tool.uv]\npackage = false\n", Settings()),
+            (project + "[tool.uzupy]\n", Settings()),
+            (project + "[tool.uzupy]\nlink = true\n", Settings(link=True)),
+            (project + "[tool.uzupy]\nlink = false\nbeats_per_cycle = 3\n", Settings(beats_per_cycle=3)),
+            (project + "[tool.uzupy]\nbeats_per_cycle = 3.5\nlink = true\n", Settings(True, 3.5)),
         ):
             with self.subTest(text):
                 self.write(text)
-                self.assertIs(settings.link(), expected)
+                self.assertEqual(settings.read(), expected)
 
     def test_the_nearest_file_counts(self):
-        self.write("[tool.uzupy]\nlink = false\n")
-        self.assertFalse(settings.link())
+        self.write("[tool.uzupy]\nlink = true\n")
+        self.assertTrue(settings.read().link)
         self.write("", "songs")
-        self.assertTrue(settings.link())
+        self.assertFalse(settings.read().link)
 
     def test_mistakes(self):
+        names = "can only have the settings link and beats_per_cycle"
+        number = "beats_per_cycle in .* must be a number greater than 0: "
         for text, error in (
-            ('[tool.uzupy]\nlink = "yes"\n', "must be true or false: 'yes'"),
-            ("[tool.uzupy]\nlinks = true\n", "can only have the setting link"),
-            ("[tool]\nuzupy = true\n", "can only have the setting link"),
+            ('[tool.uzupy]\nlink = "yes"\n', "link in .* must be true or false: 'yes'"),
+            ("[tool.uzupy]\nlinks = true\n", names),
+            ("[tool]\nuzupy = true\n", names),
             ("[tool.uzupy\n", ""),
+            ('[tool.uzupy]\nbeats_per_cycle = "3"\n', number + "'3'"),
+            *((f"[tool.uzupy]\nbeats_per_cycle = {n}\n", number) for n in ("0", "-4", "true", "inf", "nan", "[3, 4]")),
         ):
             with self.subTest(text), self.assertRaisesRegex(ValueError, error):
                 self.write(text)
-                settings.link()
+                settings.read()
 
     def serve(self, text, code):
         """What an editor receives from uzupy in a folder with these settings. Nothing is played."""
@@ -302,24 +366,37 @@ class SettingsTest(unittest.TestCase):
             live.serve(request, reply)
         return [m.get("text", m["type"]) for m in map(json.loads, reply.getvalue().splitlines())]
 
-    def test_on_from_the_start(self):
-        """Even if the first block does not play anything."""
-        on = "Link is on. Looking for other apps"
-        self.assertEqual(self.serve("", "x = 1"), ["ready", on, "result"])
-        self.assertEqual(self.serve("", "print(getcps())"), ["ready", on, "0.5625", "result"])
-        self.assertEqual(self.serve("", "disable_link()"), ["ready", on, "Link is off", "result"])
-
-    def test_off_with_the_setting(self):
-        off = "[tool.uzupy]\nlink = false\n"
-        self.assertEqual(self.serve(off, "x = 1"), ["ready", "result"])
+    def test_off_from_the_start(self):
+        """As in Tidal. The engine starts only when it is needed."""
+        self.assertEqual(self.serve("", "x = 1"), ["ready", "result"])
         self.assertIsNone(engine_module._engine)
-        self.assertEqual(self.serve(off, "print(getcps())"), ["ready", "0.5625", "result"])
+        self.assertEqual(self.serve("", "print(getcps())"), ["ready", "0.5625", "result"])
+        self.assertEqual(self.serve("", "enable_link()"), ["ready", "Link is on. Looking for other apps", "result"])
+
+    def test_on_with_the_setting(self):
+        """Even if the first block does not play anything."""
+        on, message = "[tool.uzupy]\nlink = true\n", "Link is on. Looking for other apps"
+        self.assertEqual(self.serve(on, "x = 1"), ["ready", message, "result"])
+        self.assertEqual(self.serve(on, "print(getcps())"), ["ready", message, "0.5625", "result"])
+        self.assertEqual(self.serve(on, "disable_link()"), ["ready", message, "Link is off", "result"])
+
+    def test_beats_with_the_setting(self):
+        three = "[tool.uzupy]\nbeats_per_cycle = 3\n"
+        self.assertEqual(self.serve(three, "setbpm(120); print(getcps() * 3, getbpm())"), ["ready", "2.0 120.0", "result"])
+        reply = self.serve(three + "link = true\n", "print(getcps(), getbpm())")
+        self.assertEqual(reply[2:], ["0.5625 101.25", "result"])
+
+    def test_link_that_does_not_work(self):
+        """The default tempo is too fast for Link if a cycle has this many beats."""
+        reply = self.serve("[tool.uzupy]\nlink = true\nbeats_per_cycle = 32\n", "print(getcps())")
+        self.assertRegex(reply[1], "^Link stays off: with Link, the tempo must be from 20 to 999 beats per minute: 1080")
+        self.assertEqual(reply[2:], ["0.5625", "result"])
 
     def test_a_mistake_is_reported_once(self):
-        """Whoever changes the setting wants to turn Link off."""
-        ready, message, tempo, result = self.serve("[tool.uzupy]\nlink = 0\n", "print(getcps())")
-        self.assertRegex(message, "^Link stays off: link in .*pyproject.toml must be true or false: 0$")
-        self.assertEqual((ready, tempo, result), ("ready", "0.5625", "result"))
+        """At the start, since the one who has just changed the settings is waiting for a result."""
+        ready, message, tempo, result = self.serve("[tool.uzupy]\nlink = 1\n", "print(getbpm())")
+        self.assertRegex(message, "^The settings are not used: link in .*pyproject.toml must be true or false: 1$")
+        self.assertEqual((ready, tempo, result), ("ready", "135.0", "result"))
 
 
 if __name__ == "__main__":

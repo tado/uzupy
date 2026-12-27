@@ -4,11 +4,9 @@ import socket
 import struct
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 import unittest
-from pathlib import Path
 
 from uzupy import add, cps, hush, jump_in, note, p, pure, s, saw, silence, xfade_in  # noqa: F401
 from uzupy import engine as engine_module
@@ -442,13 +440,8 @@ class LiveTest(unittest.TestCase):
         server.bind(("127.0.0.1", 0))
         server.settimeout(5)
         self.addCleanup(server.close)
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        # Without Link, so that a session on the network is not disturbed.
-        Path(folder.name, "pyproject.toml").write_text("[tool.uzupy]\nlink = false\n", encoding="utf-8")
         process = subprocess.Popen(
-            [sys.executable, "-m", "uzupy", "--stdio"],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8", cwd=folder.name,
+            [sys.executable, "-m", "uzupy", "--stdio"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8"
         )
         self.addCleanup(process.stdout.close)
         self.addCleanup(process.wait)

@@ -145,7 +145,7 @@ hush()
 
 ### setcps, setbpm, getcps, getbpm
 
-`setcps(cps)` sets the tempo in cycles per second. `setbpm(bpm)` sets it in beats per minute, with 4 beats per cycle, so `setbpm(125)` is the same as `setcps(125 / 60 / 4)`. `getcps()` and `getbpm()` give the current tempo. To change the tempo within a pattern, use the control `cps`.
+`setcps(cps)` sets the tempo in cycles per second. `setbpm(bpm)` sets it in beats per minute, with 4 beats per cycle, so `setbpm(125)` is the same as `setcps(125 / 60 / 4)`. A folder can have [another number of beats](link.md#beats-in-a-cycle). `getcps()` and `getbpm()` give the current tempo. To change the tempo within a pattern, use the control `cps`.
 
 ```python
 setcps(0.6)
@@ -157,10 +157,10 @@ print(getbpm())
 
 ### enable_link, disable_link
 
-uzupy plays in time with Ableton Live and other apps on the network that use Ableton Link. They share the tempo and the place in the bar. This is on from the start. `disable_link()` goes on alone, and `enable_link()` joins the others again. [Ableton Link](link.md) says more, and how to have it [off from the start](link.md#turning-it-off).
+`enable_link()` plays in time with Ableton Live and other apps on the network that use Ableton Link. They then share the tempo and the place in the bar. `disable_link()` goes on alone. [Ableton Link](link.md) says more, and how to have it [on from the start](link.md#on-from-the-start).
 
 ```python
-disable_link()
+enable_link()
 ```
 
 ### getnow, set_cycle, reset_cycles

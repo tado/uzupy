@@ -69,9 +69,9 @@ class Session:
 
 
 def join_link() -> None:
-    """Starts the engine for Link, so that other apps see uzupy from the start and not only when it plays."""
+    """If the settings turn Link on, starts the engine, so that other apps see uzupy even before it plays."""
     try:
-        wanted = settings.link()
+        wanted = settings.read().link
     except (OSError, ValueError):
         wanted = True  # the engine says what is wrong
     if wanted:

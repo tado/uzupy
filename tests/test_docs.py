@@ -66,8 +66,7 @@ def from_tables(text):
 
 class DocsTest(unittest.TestCase):
     def setUp(self):
-        self.engine = CheckingEngine(SilentOutput(), report=lambda message: None)
-        engine_module.use(self.engine)
+        engine_module.use(CheckingEngine(SilentOutput(), report=lambda message: None))
         self.addCleanup(engine_module.use, None)
         # superdirt(...) in an example must not connect to a SuperDirt that is running on this computer.
         silent = mock.patch.object(engine_module, "SuperDirt", lambda *args, **kwargs: SilentOutput())
@@ -77,7 +76,6 @@ class DocsTest(unittest.TestCase):
         for offline in (mock.patch("_link.Link", OfflineLink), mock.patch.object(engine_module, "LINK_WAIT", 0)):
             offline.start()
             self.addCleanup(offline.stop)
-        self.engine.set_link(True)  # as it is from the start
 
     def run_all(self, code):
         session = Session()

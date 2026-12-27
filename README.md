@@ -183,9 +183,13 @@ hush()
 
 ### Playing in time with other apps
 
-[Ableton Link](docs/link.md) is built in and on from the start. Switch on Link in Ableton Live or another app on the same network, and they share the tempo and the bars with uzupy.
+[Ableton Link](docs/link.md) is built in. Run this line and switch on Link in Ableton Live or another app on the same network, and they share the tempo and the bars.
 
-All apps with Link in the network share one tempo. To play on your own, run `disable_link()`, or [turn it off for your folder](docs/link.md#turning-it-off), for example in a workshop. If macOS asks whether VS Code may find devices on your local network, it is because of Link. uzupy also works without it.
+```python
+enable_link()
+```
+
+Link can also be [on from the start](docs/link.md#on-from-the-start). To play in 3/4 or the like, [change the number of beats in a cycle](docs/link.md#beats-in-a-cycle).
 
 You can also [play MIDI devices and use the knobs of a controller](docs/midi.md).
 
@@ -234,7 +238,7 @@ If uzupy is not set up there yet, it offers to do so when you run a block, so fo
 | `# nTake "a" [0,2,3]` / `# nCount "a"` | `.n(take("a", [0, 2, 3]))` / `.n(count("a"))` |
 | `setF "a" 3`, then `# n "^a"` | `set_state("a", 3)`, then `.n("^a")` |
 | `drawLine "a b*2"` | `draw_line("a b*2")` |
-| `setbpm 125` / `disableLink` | `setbpm(125)` / `disable_link()` |
+| `setbpm 125` / `enableLink` | `setbpm(125)` / `enable_link()` |
 
 Mind the order: Tidal applies functions from bottom to top, uzupy from top to bottom.
 
@@ -259,7 +263,7 @@ The [reference](docs/reference.md) describes every function with an example. In 
 - **Playing**: `d1` to `d16`, `p("any name")`, `.silence()` `.mute()` `.unmute()` `.solo()` `.unsolo()`, and `unmute_all()` `unsolo_all()` `once` `hush()` `panic()` `setcps()` `setbpm()` `reset_cycles()` `set_cycle()` `superdirt(port=...)`. `all` applies a transform to everything. A pattern with `.qtrigger()` starts from its beginning when you run it. `d1` to `d12` each have effects such as `room` and `delay` of their own, and all other slots share those of `d1` unless you set `.orbit()`
 - **Transitions**: `xfade` `clutch` `interpolate` `anticipate`, each with a version that takes the number of cycles (`xfade_in`), and `jump` `jump_in` `jump_mod` `wait` `wait_t` `wash` `wash_in` `histpan`. As in Tidal, `interpolate` stays tied to the old pattern even after it has finished, so the new one only sounds where the old one does. To end that, run the new pattern again with `d1 <<`
 - **State**: `take` `count` `count_to` give a new value to every event that is played. `set_state` stores a value or a pattern, and `"^name"` reads it
-- **Ableton Link**: uzupy plays in time with Ableton Live and other apps on the network. `disable_link()` turns this off and `enable_link()` on again. See [Ableton Link](docs/link.md)
+- **Ableton Link**: `enable_link()` keeps uzupy in time with Ableton Live and other apps on the network, and `disable_link()` ends it. See [Ableton Link](docs/link.md)
 - **MIDI**: play devices with `.s("midi")` and `midichan` `cc` `ccn` `ccv` and so on, and use the knobs of a controller with `ctrl_in(23)` or `"^23"`. See [MIDI](docs/midi.md)
 - **Drawing**: `draw_line` prints a pattern as text
 - **Controls**: the effects and synth parameters of SuperDirt, listed in `src/uzupy/controls.py`. Send anything else with `.ctrl(name=value)`. With control busses, such as `.lpfbus(1, sine.range(200, 4000).segment(64))`, they change while a sound is playing

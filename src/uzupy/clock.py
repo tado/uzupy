@@ -6,14 +6,16 @@ import time
 from collections.abc import Callable
 
 DEFAULT_CPS = 0.5625  # Tidal's default
-BEATS = 4  # per cycle, as in Tidal
+BEATS = 4  # Tidal's default for the beats in a cycle
 
 
 class Clock:
     """Maps real time to cycles. Changing the tempo does not make the position jump."""
 
-    def __init__(self, cps: float = DEFAULT_CPS, now: Callable[[], float] = time.perf_counter):
-        self.now, self.cps = now, cps
+    def __init__(
+        self, cps: float = DEFAULT_CPS, now: Callable[[], float] = time.perf_counter, beats: float = BEATS
+    ):
+        self.now, self.cps, self.beats = now, cps, beats
         self._time, self._cycle = now(), 0.0
 
     def cycle_at(self, t: float) -> float:
@@ -48,11 +50,11 @@ class LinkClock(Clock):
         # Not from the package link, since a file of the user's with the name link.py would be loaded instead.
         from _link import Link
 
-        self.now, self.cps, self._ahead, self._report = clock.now, clock.cps, ahead, report
-        self._link, self._peers = Link(_bpm(clock.cps)), 0
+        self.now, self.cps, self.beats, self._ahead, self._report = clock.now, clock.cps, clock.beats, ahead, report
+        self._link, self._peers = Link(self._bpm(clock.cps)), 0
         self._compare_clocks()
         state = self._link.captureAppSessionState()
-        state.forceBeatAtTime(clock.cycle_at(self._time) * BEATS, self._link_time(self._time), BEATS)
+        state.forceBeatAtTime(clock.cycle_at(self._time) * self.beats, self._link_time(self._time), self.beats)
         self._link.commitAppSessionState(state)
         self._link.enabled = True
         self.update()
@@ -61,7 +63,7 @@ class LinkClock(Clock):
     def leave(self) -> Clock:
         """Returns a clock that goes on alone from here."""
         self._link.enabled = False
-        clock = Clock(self.cps, self.now)
+        clock = Clock(self.cps, self.now, self.beats)
         clock._time, clock._cycle = self._time, self._cycle
         self._report("Link is off")
         return clock
@@ -69,9 +71,9 @@ class LinkClock(Clock):
     def update(self) -> None:
         self._compare_clocks()
         state = self._link.captureAppSessionState()
-        if not _is_same(state.tempo(), self.cps * 60 * BEATS):
-            self.cps = state.tempo() / 60 / BEATS
-        self._cycle = state.beatAtTime(self._link_time(self._time), BEATS) / BEATS
+        if not _is_same(state.tempo(), self.cps * 60 * self.beats):
+            self.cps = state.tempo() / 60 / self.beats
+        self._cycle = state.beatAtTime(self._link_time(self._time), self.beats) / self.beats
         if (peers := self.others()) != self._peers:
             self._peers = peers
             others = "1 other app" if peers == 1 else f"{peers or 'no'} other apps"
@@ -83,7 +85,7 @@ class LinkClock(Clock):
 
     def set_cps(self, cps: float, cycle: float) -> None:
         """Changes the tempo of all apps in the session."""
-        state, bpm = self._link.captureAppSessionState(), _bpm(cps)
+        state, bpm = self._link.captureAppSessionState(), self._bpm(cps)
         # A pattern with cps sets the same tempo again and again. Others only need to know when it changes.
         if not _is_same(bpm, state.tempo()):
             state.setTempo(bpm, self._link_time(self.time_at(cycle)))
@@ -95,7 +97,7 @@ class LinkClock(Clock):
         """With other apps, the place in the cycle stays the same. The new cycle then starts up to one cycle later."""
         at = self.time_at(old)
         state = self._link.captureAppSessionState()
-        state.requestBeatAtTime(new * BEATS, self._link_time(at), BEATS)
+        state.requestBeatAtTime(new * self.beats, self._link_time(at), self.beats)
         self._link.commitAppSessionState(state)
         self.update()
         return self.cycle_at(at)
@@ -111,17 +113,16 @@ class LinkClock(Clock):
         """When an event that is due at t is heard, on Link's clock."""
         return self._micros + round((t - self._time + self._ahead()) * 1e6)
 
+    def _bpm(self, cps: float) -> float:
+        bpm = cps * 60 * self.beats
+        if not 20 <= bpm <= 999:
+            raise ValueError(
+                f"with Link, the tempo must be from 20 to 999 beats per minute: {bpm:g}. "
+                "For any other tempo, run disable_link() first"
+            )
+        return bpm
+
 
 def _is_same(bpm: float, other: float) -> bool:
     """Link rounds a beat to whole microseconds, so 135 comes back as 135.000135."""
     return round(60e6 / bpm) == round(60e6 / other)
-
-
-def _bpm(cps: float) -> float:
-    bpm = cps * 60 * BEATS
-    if not 20 <= bpm <= 999:
-        raise ValueError(
-            f"with Link, the tempo must be from 20 to 999 beats per minute: {bpm:g}. "
-            "For any other tempo, run disable_link() first"
-        )
-    return bpm

@@ -17,7 +17,7 @@ from math import floor
 from typing import Any
 
 from . import settings
-from .clock import BEATS, Clock, LinkClock
+from .clock import Clock, LinkClock
 from .core.pattern import Hap, Pattern, as_transform, pure, reify, silence
 from .core.state import Stateful
 from .inputs import ControlInput
@@ -329,14 +329,19 @@ def engine() -> Engine:
     """The running engine. It starts the first time it is used."""
     global _engine
     if _engine is None:
-        _engine = Engine()
+        try:
+            chosen = settings.read()
+        except Exception as e:  # uzupy can play without them
+            chosen = settings.Settings()
+            _report(f"The settings are not used: {e}")
+        _engine = Engine(clock=Clock(beats=chosen.beats_per_cycle))
         _engine.start()
         ControlInput(_engine.report).start()
-        try:
-            if settings.link():
+        if chosen.link:
+            try:
                 _engine.set_link(True)
-        except Exception as e:  # whatever is wrong with Link, uzupy can play without it
-            _engine.report(f"Link stays off: {e}")
+            except Exception as e:  # nor does it need Link to play
+                _engine.report(f"Link stays off: {e}")
     return _engine
 
 
@@ -442,13 +447,13 @@ def getcps() -> float:
 
 
 def setbpm(bpm: float) -> None:
-    """Sets the tempo in beats per minute, with 4 beats in a cycle."""
-    setcps(bpm / 60 / BEATS)
+    """Sets the tempo in beats per minute. A cycle has 4 beats unless the settings say otherwise."""
+    setcps(bpm / 60 / engine().clock.beats)
 
 
 def getbpm() -> float:
-    """The tempo in beats per minute, with 4 beats in a cycle."""
-    return round(getcps() * 60 * BEATS, 3)
+    """The tempo in beats per minute."""
+    return round(getcps() * 60 * engine().clock.beats, 3)
 
 
 def enable_link() -> None:

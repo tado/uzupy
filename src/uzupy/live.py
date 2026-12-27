@@ -21,6 +21,9 @@ from typing import Any, TextIO
 
 import uzupy
 
+from . import engine as engine_module
+from . import settings
+
 
 class _Log(io.TextIOBase):
     """Sends printed text as log messages."""
@@ -65,6 +68,16 @@ class Session:
         return {"ok": True}
 
 
+def join_link() -> None:
+    """Starts the engine for Link, so that other apps see uzupy from the start and not only when it plays."""
+    try:
+        wanted = settings.link()
+    except (OSError, ValueError):
+        wanted = True  # the engine says what is wrong
+    if wanted:
+        engine_module.engine()
+
+
 def _line_in(error: BaseException, file: str) -> int | None:
     lines = [f.lineno for f in traceback.extract_tb(error.__traceback__) if f.filename == file]
     return lines[-1] if lines else None
@@ -87,6 +100,7 @@ def serve(source: TextIO, sink: TextIO) -> None:
     session = Session()
     with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
         send({"type": "ready", "version": uzupy.__version__})
+        join_link()
         for line in source:
             request = json.loads(line)
             result = session.run(request["code"], request.get("line", 1), request.get("file", "<uzupy>"))

@@ -157,10 +157,10 @@ print(getbpm())
 
 ### enable_link, disable_link
 
-`enable_link()` plays in time with Ableton Live and other apps on the network that use Ableton Link. They then share the tempo and the place in the bar. `disable_link()` goes on alone. [Ableton Link](link.md) says more.
+uzupy plays in time with Ableton Live and other apps on the network that use Ableton Link. They share the tempo and the place in the bar. This is on from the start. `disable_link()` goes on alone, and `enable_link()` joins the others again. [Ableton Link](link.md) says more, and how to have it [off from the start](link.md#turning-it-off).
 
 ```python
-enable_link()
+disable_link()
 ```
 
 ### getnow, set_cycle, reset_cycles

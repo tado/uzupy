@@ -16,6 +16,7 @@ from fractions import Fraction
 from math import floor
 from typing import Any
 
+from . import settings
 from .clock import BEATS, Clock, LinkClock
 from .core.pattern import Hap, Pattern, as_transform, pure, reify, silence
 from .core.state import Stateful
@@ -25,6 +26,7 @@ from .outputs.superdirt import Bus, SuperDirt
 
 TICK = 0.05
 JUMP = 0.1  # seconds. Link moves the clock by more than this when it joins other apps
+LINK_WAIT = 1.0  # seconds. Link needs about half a second to find other apps
 HISTORY = 32  # how many earlier patterns of each slot are kept for transitions
 _ORBITS = 12  # d1 to d12 each have an orbit of their own, as in Tidal
 
@@ -135,11 +137,13 @@ class Engine:
 
     def set_cps(self, cps: float) -> None:
         with self._lock:
+            self._follow()
             self.clock.set_cps(cps, float(self._position))
 
     def set_cycle(self, cycle: Any) -> None:
         """Changes the count of cycles. The music goes on from there without a gap."""
         with self._lock:
+            self._follow()
             self._position = _exact(self.clock.renumber(float(self._position), float(cycle)))
 
     def set_link(self, on: bool) -> None:
@@ -149,6 +153,16 @@ class Engine:
                 self.clock = LinkClock(self.clock, lambda: getattr(self.output, "latency", 0.0), self.report)
             elif not on and isinstance(self.clock, LinkClock):
                 self.clock = self.clock.leave()
+            else:
+                return
+            clock = self.clock
+        # When Link finds others, it takes over their tempo. A tempo that is set right after this should
+        # not be lost that way, so this waits for them. The music goes on in the meantime.
+        end = time.monotonic() + LINK_WAIT
+        while on and not clock.others() and time.monotonic() < end:
+            time.sleep(0.01)
+        with self._lock:
+            self._follow()
 
     def _follow(self) -> None:
         """Takes over what other apps have changed.
@@ -318,6 +332,11 @@ def engine() -> Engine:
         _engine = Engine()
         _engine.start()
         ControlInput(_engine.report).start()
+        try:
+            if settings.link():
+                _engine.set_link(True)
+        except Exception as e:  # whatever is wrong with Link, uzupy can play without it
+            _engine.report(f"Link stays off: {e}")
     return _engine
 
 

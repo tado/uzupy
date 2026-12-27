@@ -3,15 +3,21 @@
 Nothing here uses the network, so that a session that is running nearby is not disturbed.
 """
 
+import contextlib
+import io
+import json
 import sys
+import tempfile
 import unittest
 from fractions import Fraction
+from pathlib import Path
 from unittest import mock
 
 from _link import Link
 
 from uzupy import disable_link, enable_link, getbpm, getcps, reset_cycles, s, setbpm, setcps
 from uzupy import engine as engine_module
+from uzupy import live, settings
 from uzupy.engine import TICK, Clock, Engine
 
 
@@ -49,9 +55,9 @@ class LinkTest(unittest.TestCase):
                 self.commits += 1
                 super().commitAppSessionState(state)
 
-        patch = mock.patch("_link.Link", TestLink)
-        patch.start()
-        self.addCleanup(patch.stop)
+        for patch in (mock.patch("_link.Link", TestLink), mock.patch.object(engine_module, "LINK_WAIT", 0)):
+            patch.start()
+            self.addCleanup(patch.stop)
 
     @staticmethod
     def micros(t):
@@ -130,6 +136,16 @@ class LinkTest(unittest.TestCase):
         self.assert_steps(self.play(2), 0.6)
         self.assert_on_the_beat()
 
+    def test_the_tempo_stays_exact(self):
+        """Link rounds it, which would show as 0.5625005625."""
+        enable_link()
+        for cps in (0.5625, 125 / 60 / 4):
+            setcps(cps)
+            self.play(1)
+            self.assertEqual(getcps(), cps)
+        disable_link()
+        self.assertEqual(getcps(), 125 / 60 / 4)
+
     def test_tempo_in_a_pattern(self):
         """Only a real change is passed on, or others could never change the tempo."""
         self.engine.play(1, s("bd*4").cps("<0.625 0.5>"))
@@ -154,6 +170,27 @@ class LinkTest(unittest.TestCase):
                 self.assertLess(max(gaps), 1)
                 self.assertGreater(min(gaps), 0.2)
                 disable_link()
+
+    def test_a_tempo_right_after_joining(self):
+        """Link takes over the tempo of the others when it finds them, which takes a moment."""
+        asked = []
+
+        def others(link):
+            asked.append(link)
+            if len(asked) == 5:
+                self.change(lambda state, now: state.setTempo(150, now))
+                self.change(lambda state, now: state.forceBeatAtTime(state.beatAtTime(now, 4) + 1.5, now, 4))
+            return int(len(asked) >= 5)
+
+        self.engine.play(1, s("bd*4"))
+        self.play(1.2)
+        with mock.patch.object(OfflineLink, "numPeers", others), mock.patch.object(engine_module, "LINK_WAIT", 10):
+            enable_link()
+            self.assertEqual(getbpm(), 150)
+            setbpm(100)
+            self.assert_steps(self.play(2.4), 0.6)
+        self.assertEqual(getbpm(), 100)
+        self.assert_on_the_beat()
 
     def test_another_latency(self):
         self.engine.play(1, s("bd*4"))
@@ -203,6 +240,86 @@ class LinkTest(unittest.TestCase):
     def test_bpm_without_link(self):
         setbpm(135)
         self.assertEqual((getcps(), getbpm()), (0.5625, 135))
+
+
+class SettingsTest(unittest.TestCase):
+    """[tool.uzupy] in the pyproject.toml of a folder."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        (self.folder / "songs").mkdir()
+        here = contextlib.chdir(self.folder / "songs")
+        here.__enter__()
+        self.addCleanup(here.__exit__)
+
+    def write(self, text, folder="."):
+        (self.folder / folder / "pyproject.toml").write_text(text, encoding="utf-8")
+
+    def test_link(self):
+        project = '[project]\nname = "songs"\n'
+        for text, expected in (
+            (project, True),
+            (project + "[tool.uv]\npackage = false\n", True),
+            (project + "[tool.uzupy]\nlink = true\n", True),
+            (project + "[tool.uzupy]\nlink = false\n", False),
+        ):
+            with self.subTest(text):
+                self.write(text)
+                self.assertIs(settings.link(), expected)
+
+    def test_the_nearest_file_counts(self):
+        self.write("[tool.uzupy]\nlink = false\n")
+        self.assertFalse(settings.link())
+        self.write("", "songs")
+        self.assertTrue(settings.link())
+
+    def test_mistakes(self):
+        for text, error in (
+            ('[tool.uzupy]\nlink = "yes"\n', "must be true or false: 'yes'"),
+            ("[tool.uzupy]\nlinks = true\n", "can only have the setting link"),
+            ("[tool]\nuzupy = true\n", "can only have the setting link"),
+            ("[tool.uzupy\n", ""),
+        ):
+            with self.subTest(text), self.assertRaisesRegex(ValueError, error):
+                self.write(text)
+                settings.link()
+
+    def serve(self, text, code):
+        """What an editor receives from uzupy in a folder with these settings. Nothing is played."""
+        self.write(text)
+        self.addCleanup(engine_module.use, None)
+        engine_module.use(None)
+        request, reply = io.StringIO(json.dumps({"id": 1, "code": code})), io.StringIO()
+        with (
+            mock.patch("_link.Link", OfflineLink),
+            mock.patch.object(engine_module, "LINK_WAIT", 0),
+            mock.patch.object(engine_module, "ControlInput"),
+            mock.patch.object(engine_module, "SuperDirt", lambda: mock.Mock(spec=["send"])),
+            mock.patch.object(Engine, "start"),
+        ):
+            live.serve(request, reply)
+        return [m.get("text", m["type"]) for m in map(json.loads, reply.getvalue().splitlines())]
+
+    def test_on_from_the_start(self):
+        """Even if the first block does not play anything."""
+        on = "Link is on. Looking for other apps"
+        self.assertEqual(self.serve("", "x = 1"), ["ready", on, "result"])
+        self.assertEqual(self.serve("", "print(getcps())"), ["ready", on, "0.5625", "result"])
+        self.assertEqual(self.serve("", "disable_link()"), ["ready", on, "Link is off", "result"])
+
+    def test_off_with_the_setting(self):
+        off = "[tool.uzupy]\nlink = false\n"
+        self.assertEqual(self.serve(off, "x = 1"), ["ready", "result"])
+        self.assertIsNone(engine_module._engine)
+        self.assertEqual(self.serve(off, "print(getcps())"), ["ready", "0.5625", "result"])
+
+    def test_a_mistake_is_reported_once(self):
+        """Whoever changes the setting wants to turn Link off."""
+        ready, message, tempo, result = self.serve("[tool.uzupy]\nlink = 0\n", "print(getcps())")
+        self.assertRegex(message, "^Link stays off: link in .*pyproject.toml must be true or false: 0$")
+        self.assertEqual((ready, tempo, result), ("ready", "0.5625", "result"))
 
 
 if __name__ == "__main__":

@@ -21,6 +21,7 @@ def main() -> None:
         live.main()
     else:
         banner = 'uzupy  try: d1 << s("bd sn")  stop: hush()'
+        live.join_link()
         code.interact(banner, local=live.Session().names, exitmsg="")
 
 

@@ -1,8 +1,7 @@
 # Ableton Live plays the notes that come in over MIDI, SuperDirt plays its own sounds,
-# and Link keeps both in time. Run the blocks one at a time, from top to bottom.
+# and Link keeps both in time. Switch on Link in Live first.
+# Run the blocks one at a time, from top to bottom.
 from uzupy import *
-
-enable_link()
 
 # This changes the tempo in Live as well.
 setbpm(124)
@@ -49,5 +48,3 @@ d6 << s("midi*32").midichan(1).ccn(74).ccv(sine.slow(4).range(20, 110))
 d7 << s("glitch(5,8)").n(irand(8)).room(0.4).size(0.8).pan(rand)
 
 hush()
-
-disable_link()

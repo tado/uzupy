@@ -48,7 +48,7 @@ class LinkClock(Clock):
         # Not from the package link, since a file of the user's with the name link.py would be loaded instead.
         from _link import Link
 
-        self.now, self._ahead, self._report = clock.now, ahead, report
+        self.now, self.cps, self._ahead, self._report = clock.now, clock.cps, ahead, report
         self._link, self._peers = Link(_bpm(clock.cps)), 0
         self._compare_clocks()
         state = self._link.captureAppSessionState()
@@ -69,20 +69,26 @@ class LinkClock(Clock):
     def update(self) -> None:
         self._compare_clocks()
         state = self._link.captureAppSessionState()
-        self.cps = state.tempo() / 60 / BEATS
+        if not _is_same(state.tempo(), self.cps * 60 * BEATS):
+            self.cps = state.tempo() / 60 / BEATS
         self._cycle = state.beatAtTime(self._link_time(self._time), BEATS) / BEATS
-        if (peers := self._link.numPeers()) != self._peers:
+        if (peers := self.others()) != self._peers:
             self._peers = peers
             others = "1 other app" if peers == 1 else f"{peers or 'no'} other apps"
             self._report(f"Link: connected to {others}")
 
+    def others(self) -> int:
+        """The number of other apps in the session."""
+        return self._link.numPeers()
+
     def set_cps(self, cps: float, cycle: float) -> None:
         """Changes the tempo of all apps in the session."""
         state, bpm = self._link.captureAppSessionState(), _bpm(cps)
-        # Link keeps whole microseconds per beat. A pattern with cps sets the same tempo again and again.
-        if round(60e6 / bpm) != round(60e6 / state.tempo()):
+        # A pattern with cps sets the same tempo again and again. Others only need to know when it changes.
+        if not _is_same(bpm, state.tempo()):
             state.setTempo(bpm, self._link_time(self.time_at(cycle)))
             self._link.commitAppSessionState(state)
+            self.cps = float(cps)
             self.update()
 
     def renumber(self, old: float, new: float) -> float:
@@ -106,8 +112,16 @@ class LinkClock(Clock):
         return self._micros + round((t - self._time + self._ahead()) * 1e6)
 
 
+def _is_same(bpm: float, other: float) -> bool:
+    """Link rounds a beat to whole microseconds, so 135 comes back as 135.000135."""
+    return round(60e6 / bpm) == round(60e6 / other)
+
+
 def _bpm(cps: float) -> float:
     bpm = cps * 60 * BEATS
     if not 20 <= bpm <= 999:
-        raise ValueError(f"with Link, the tempo must be from 20 to 999 beats per minute: {bpm:g}")
+        raise ValueError(
+            f"with Link, the tempo must be from 20 to 999 beats per minute: {bpm:g}. "
+            "For any other tempo, run disable_link() first"
+        )
     return bpm

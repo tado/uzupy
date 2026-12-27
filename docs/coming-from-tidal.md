@@ -276,7 +276,8 @@ The results are compared with those of the real Tidal in `tests/golden`. These f
 - `rolled` strums all notes with the same time, also those in `n("0 1, 4 5")`. Tidal leaves these as they are.
 - `ur` and `inhabit` report a name that does not exist. In Tidal it is silent.
 - `d1.solo()` reports an error if `d1` has not played anything yet. Tidal ignores it without a message.
-- With [Ableton Link](link.md), sounds are heard on the beat of the other apps. With its default settings, Tidal plays them 0.2 seconds earlier.
+- [Ableton Link](link.md) is on from the start. In Tidal it is off until you run `enableLink`.
+- With Ableton Link, sounds are heard on the beat of the other apps. With its default settings, Tidal plays them 0.2 seconds earlier.
 - With Ableton Link, `reset_cycles()` and `set_cycle()` play the end of the cycle before until the new one starts with the next bar. In Tidal it is silent until then.
 
 Not included: Tidal's functions that are not in its reference.

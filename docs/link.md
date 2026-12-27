@@ -14,6 +14,8 @@ Once they have found each other, the Output panel in VS Code says `Link: connect
 
 Link is off when uzupy starts and after "uzupy: Restart", so `enable_link()` is best placed near the top of your file. `disable_link()` turns it off again, and the music goes on alone at the same tempo.
 
+[`examples/ableton_live.py`](../examples/ableton_live.py) is a piece for uzupy and Live together. [Playing Ableton Live](midi.md#playing-ableton-live) shows how to set up Live for it.
+
 ## What is shared
 
 - **The tempo.** When it changes in one app, it changes in all of them. That includes `setcps`, `setbpm` and patterns with `cps`. If you join others who are already playing, their tempo is used. Link allows 20 to 999 beats per minute.

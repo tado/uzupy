@@ -23,6 +23,7 @@ FROM_TIDAL = (ROOT / "docs" / "coming-from-tidal.md").read_text(encoding="utf-8"
 LINK = (ROOT / "docs" / "link.md").read_text(encoding="utf-8")
 MIDI = (ROOT / "docs" / "midi.md").read_text(encoding="utf-8")
 FIRST = (ROOT / "examples" / "first.py").read_text(encoding="utf-8")
+LIVE = (ROOT / "examples" / "ableton_live.py").read_text(encoding="utf-8")
 
 
 class CheckingEngine(Engine):
@@ -87,6 +88,7 @@ class DocsTest(unittest.TestCase):
         for text in (README, REFERENCE, FROM_TIDAL, MIDI, LINK):
             self.run_all(b for example in re.findall(r"```python\n(.*?)```", text, re.S) for b in blocks(example))
         self.run_all(blocks(FIRST))
+        self.run_all(blocks(LIVE))
 
     def test_tables(self):
         self.run_all(code for text in (README, REFERENCE, FROM_TIDAL) for code in from_tables(text))

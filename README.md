@@ -191,6 +191,8 @@ enable_link()
 
 You can also [play MIDI devices and use the knobs of a controller](docs/midi.md).
 
+[`examples/ableton_live.py`](examples/ableton_live.py) does both: Live plays drums, a bass, a pad and an arpeggio over MIDI, and SuperDirt plays along. [Playing Ableton Live](docs/midi.md#playing-ableton-live) shows how to set up Live for it.
+
 ### Other folders and packages
 
 Your folder is an ordinary uv project. To use another Python package in your songs, add it there, for example with `uv add numpy`, and run "uzupy: Restart".

@@ -43,6 +43,22 @@ once << s("midi").midicmd("start")
 
 All controls for MIDI are listed in the [reference](reference.md#midi).
 
+## Playing Ableton Live
+
+[`examples/ableton_live.py`](../examples/ableton_live.py) plays four tracks in Live, in time through [Ableton Link](link.md). To set up Live on a Mac:
+
+1. Switch on the IAC Driver and run the code above in SuperCollider.
+2. In Live's MIDI settings, turn on **Track** and **Remote** for the input from the IAC Driver.
+3. Create four MIDI tracks. For each, set **MIDI From** to the IAC Driver with channel 1, 2, 3 or 4, and **Monitor** to **In**.
+4. Put a Drum Rack on the first track, and instruments for a bass, a pad and an arpeggio on the others.
+
+A few things to know:
+
+- Live shows notes two octaves lower. `c5` in uzupy is C3 in Live.
+- `gain` works on the velocity as it does on the volume of other sounds: 1 gives 50, 1.15 gives 88, 1.2 gives 105, and from about 1.26 it is 127.
+- If Live sounds a little late, send the notes earlier with `nudge`, as in `.nudge(-0.01)`.
+- To move a knob in Live with control changes, run only that pattern, for example with `d6.solo()`. Then open the MIDI Map Mode in Live and click the knob.
+
 ## Using knobs and keys
 
 Run this in SuperCollider. It passes on what your controllers send, as numbers from 0 to 1.

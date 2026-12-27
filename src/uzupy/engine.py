@@ -18,6 +18,7 @@ from typing import Any
 
 from .core.pattern import Hap, Pattern, as_transform, pure, reify, silence
 from .core.state import Stateful
+from .inputs import ControlInput
 from .library.performance import played_at
 from .outputs.superdirt import Bus, SuperDirt
 
@@ -319,6 +320,7 @@ def engine() -> Engine:
     if _engine is None:
         _engine = Engine()
         _engine.start()
+        ControlInput(_engine.report).start()
     return _engine
 
 

@@ -18,9 +18,9 @@ If you know Tidal, [Coming from Tidal](coming-from-tidal.md) shows the same func
 - **[Harmony](#harmony)**: [scale](#scale) · [get_scale, to_scale](#get_scale-to_scale) · [arp](#arp) · [arpeggiate, arpg](#arpeggiate-arpg) · [scale_list, scale_table, chord_list, chord_table](#scale_list-scale_table-chord_list-chord_table) · [Scales and chords](#scales-and-chords)
 - **[Samples](#samples)**: [chop](#chop) · [striate, striate_by](#striate-striate_by) · [slice, splice](#slice-splice) · [randslice](#randslice) · [chew](#chew) · [loop_at](#loop_at) · [smash](#smash) · [gap](#gap)
 - **[Fades and transitions](#fades-and-transitions)**: [fade_in, fade_out, fade_in_from, fade_out_from](#fade_in-fade_out-fade_in_from-fade_out_from) · [xfade, xfade_in](#xfade-xfade_in) · [clutch, clutch_in](#clutch-clutch_in) · [interpolate, interpolate_in](#interpolate-interpolate_in) · [anticipate, anticipate_in](#anticipate-anticipate_in) · [jump, jump_in, jump_mod](#jump-jump_in-jump_mod) · [wait, wait_t](#wait-wait_t) · [wash, wash_in](#wash-wash_in) · [histpan](#histpan)
-- **[Counters and stored values](#counters-and-stored-values)**: [count, count_to](#count-count_to) · [take](#take) · [set_state](#set_state)
+- **[Counters and stored values](#counters-and-stored-values)**: [count, count_to](#count-count_to) · [take](#take) · [set_state](#set_state) · [ctrl_in](#ctrl_in)
 - **[Whole pieces](#whole-pieces)**: [ur](#ur) · [seq_p, seq_p_loop](#seq_p-seq_p_loop)
-- **[Controls](#controls)**: [Sound and pitch](#sound-and-pitch) · [Level and length](#level-and-length) · [Playing samples](#playing-samples) · [Filters](#filters) · [Modulation](#modulation) · [Distortion and lo-fi](#distortion-and-lo-fi) · [Spectral effects](#spectral-effects) · [Reverb, delay and speaker](#reverb-delay-and-speaker) · [Routing and timing](#routing-and-timing) · [ctrl](#ctrl) · [Synths](#synths)
+- **[Controls](#controls)**: [Sound and pitch](#sound-and-pitch) · [Level and length](#level-and-length) · [Playing samples](#playing-samples) · [Filters](#filters) · [Modulation](#modulation) · [Distortion and lo-fi](#distortion-and-lo-fi) · [Spectral effects](#spectral-effects) · [Reverb, delay and speaker](#reverb-delay-and-speaker) · [Routing and timing](#routing-and-timing) · [MIDI](#midi) · [ctrl](#ctrl) · [Synths](#synths)
 - **[Control busses](#control-busses)**
 - **[mi-UGens](#mi-ugens)**: [lpg, verb, clouds, cloudsblend, rings, ripples](#lpg-verb-clouds-cloudsblend-rings-ripples)
 - **[Building blocks](#building-blocks)**: [Pattern](#pattern) · [fmap, filter_values](#fmap-filter_values) · [combine](#combine) · [inner_bind, both_bind, squeeze_bind](#inner_bind-both_bind-squeeze_bind) · [MiniError](#minierror)
@@ -1305,6 +1305,14 @@ set_state("tune", "0 3 <5 7>")
 d1 << n("^tune").s("arpy")
 ```
 
+### ctrl_in
+
+`ctrl_in(name, default)` is the last value that came in from outside, such as that of a knob on a MIDI controller. Until one comes in, it is the default, or 0 if you leave that out. `^23` in the mini-notation is the same but silent until then. [MIDI](midi.md#using-knobs-and-keys) shows how to connect a controller.
+
+```python
+d1 << s("bd*8").lpf(ctrl_in(23, 0.5).rangex(200, 8000))
+```
+
 ## Whole pieces
 
 ### ur
@@ -1511,6 +1519,31 @@ d1 << s("arpy*2").delay(0.5).delaytime("e").delayfeedback(0.5).lock(1)
 d1 << s("bd*4").cps("<0.5 0.6>")
 ```
 
+### MIDI
+
+For sounds that SuperDirt passes on to a MIDI device. [MIDI](midi.md) shows how to set one up.
+
+| Control | What it does |
+|---|---|
+| `midichan` | The channel, counted from 0 |
+| `cc` | A control change, as number and value: `"74:100"` |
+| `ccn` | The number of a control change |
+| `ccv` | Its value, from 0 to 127 |
+| `nrpn` | An NRPN, as number and value: `"300:5"` |
+| `nrpnn` | The number of an NRPN |
+| `val`, `nrpnv` | Its value |
+| `progNum`, `prog_num` | Changes the program |
+| `midibend` | The pitch bend, from 0 to 16383. 8192 is the middle |
+| `miditouch` | The pressure on the whole channel |
+| `polyTouch`, `poly_touch` | The pressure on the key of the note, instead of playing it |
+| `midicmd` | Sends `start`, `stop`, `continue` or `midiClock` |
+
+```python
+d1 << note("c5 e5 g5 e5").s("midi").midichan(1)
+
+d2 << s("midi*16").ccn(74).ccv(sine.range(0, 127).slow(4))
+```
+
 ### ctrl
 
 `ctrl(name=value, ...)` sets controls of any name, such as the parameters of your own synths.
@@ -1568,7 +1601,7 @@ d1 << s("superfm*4").note("0 3 7 10").amp1(1).amp2(0).ratio2(2).mod12("<0.5 1 2>
 
 Most values are fixed when a sound starts. Through a control bus they can change while it plays.
 
-Every control above that can use a bus has two more functions. For `lpf` these are `lpfbus(bus, pattern)`, which sends a pattern to the bus with that number, and `lpfrecv(bus)`, which takes the values from a bus that another pattern sends to.
+Every control above that can use a bus has two more functions. Those for MIDI cannot. For `lpf` these are `lpfbus(bus, pattern)`, which sends a pattern to the bus with that number, and `lpfrecv(bus)`, which takes the values from a bus that another pattern sends to.
 
 ```python
 d1 << s("superpwm/2").note("c3").legato(1).lpfbus(1, sine.range(200, 4000).segment(64))

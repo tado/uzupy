@@ -248,12 +248,13 @@ The [reference](docs/reference.md) describes every function with an example. In 
 - **Playing**: `d1` to `d16`, `p("any name")`, `.silence()` `.mute()` `.unmute()` `.solo()` `.unsolo()`, and `unmute_all()` `unsolo_all()` `once` `hush()` `panic()` `setcps()` `reset_cycles()` `set_cycle()` `superdirt(port=...)`. `all` applies a transform to everything. A pattern with `.qtrigger()` starts from its beginning when you run it. `d1` to `d12` each have effects such as `room` and `delay` of their own, and all other slots share those of `d1` unless you set `.orbit()`
 - **Transitions**: `xfade` `clutch` `interpolate` `anticipate`, each with a version that takes the number of cycles (`xfade_in`), and `jump` `jump_in` `jump_mod` `wait` `wait_t` `wash` `wash_in` `histpan`. As in Tidal, `interpolate` stays tied to the old pattern even after it has finished, so the new one only sounds where the old one does. To end that, run the new pattern again with `d1 <<`
 - **State**: `take` `count` `count_to` give a new value to every event that is played. `set_state` stores a value or a pattern, and `"^name"` reads it
+- **MIDI**: play devices with `.s("midi")` and `midichan` `cc` `ccn` `ccv` and so on, and use the knobs of a controller with `ctrl_in(23)` or `"^23"`. See [MIDI](docs/midi.md)
 - **Drawing**: `draw_line` prints a pattern as text
 - **Controls**: the effects and synth parameters of SuperDirt, listed in `src/uzupy/controls.py`. Send anything else with `.ctrl(name=value)`. With control busses, such as `.lpfbus(1, sine.range(200, 4000).segment(64))`, they change while a sound is playing
 
 If you run just a pattern, such as `s("bd*4").every(2, rev)`, the events of its first cycle appear under `uzupy` in the Output panel.
 
-Not included yet: MIDI, Ableton Link and 31-EDO, among others.
+Not included yet: Ableton Link and 31-EDO, among others.
 
 ## Structure
 
@@ -271,6 +272,7 @@ src/uzupy/
 ├── transitions.py xfade and other ways to change patterns
 ├── draw.py        draw_line
 ├── outputs/       OSC and SuperDirt
+├── inputs.py      receives values from outside, such as those of knobs
 ├── live.py        receives code from the editor
 ├── editor.py      builds and installs the VS Code extension
 └── vscode/        the VS Code extension

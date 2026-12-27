@@ -120,4 +120,14 @@ def recall(name: str, convert: Callable[[str], Any]) -> Pattern:
     return Pattern(q)
 
 
-__all__ = ["count", "count_to", "set_state", "take"]
+def ctrl_in(name: Any, default: Any = 0) -> Pattern:
+    """The last value that came in from outside, such as that of a knob: lpf(ctrl_in(23, 0.5).range(200, 4000)).
+
+    Until one comes in, it is the default. "^23" in the mini-notation is the same but silent until then.
+    Tidal's cF, cN, cS and so on.
+    """
+    stored, default = recall(str(name), lambda word: word), reify(default)
+    return Pattern(lambda b, e: stored.query(b, e) or default.query(b, e))
+
+
+__all__ = ["count", "count_to", "ctrl_in", "set_state", "take"]

@@ -230,6 +230,22 @@ d1 << s("plaits*4").note("c3").engine("<0 3 7>").timbre(0.4).verb(0.5, 0.7, 0.5,
 They only sound if the UGens and their synths are [installed in SuperCollider](https://tidalcycles.org/docs/reference/mi-ugens-installation).
 `engine` only exists as `.engine(...)` and `ctrl(engine=...)`, because `uzupy.engine` is a module.
 
+## MIDI
+
+The setup is the same as for Tidal, as described in [MIDI](midi.md).
+
+| Tidal | uzupy |
+|---|---|
+| `note "c5 e5" # s "midi" # midichan 1` | `note("c5 e5").s("midi").midichan(1)` |
+| `# cc "74:100"` / `# ccn 74 # ccv 100` | `.cc("74:100")` / `.ccn(74).ccv(100)` |
+| `# nrpn "300:5"` / `# nrpnn 300 # nrpnv 5` | `.nrpn("300:5")` / `.nrpnn(300).nrpnv(5)` |
+| `# progNum 3` / `# polyTouch 50` | `.prog_num(3)` / `.poly_touch(50)` |
+| `# midicmd "midiClock"` | `.midicmd("midiClock")` |
+| `# lpf (range 200 4000 $ cF 0.5 "23")` | `.lpf(ctrl_in(23, 0.5).range(200, 4000))` |
+| `# gain "^23"` | `.gain("^23")` |
+
+`ctrl_in` stands for all of `cF`, `cI`, `cN`, `cS` and so on.
+
 ## Transitions
 
 | Tidal | uzupy |
@@ -259,4 +275,4 @@ The results are compared with those of the real Tidal in `tests/golden`. These f
 - `ur` and `inhabit` report a name that does not exist. In Tidal it is silent.
 - `d1.solo()` reports an error if `d1` has not played anything yet. Tidal ignores it without a message.
 
-Not included: control through MIDI (such as `cF` and `"^23"`), Ableton Link, and Tidal's functions that are not in its reference.
+Not included: Ableton Link, and Tidal's functions that are not in its reference.

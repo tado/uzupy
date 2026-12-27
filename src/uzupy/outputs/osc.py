@@ -45,6 +45,20 @@ def parse(data: bytes) -> tuple[str, list[str | int | float]]:
     return address, args
 
 
+def unpack(data: bytes) -> list[bytes]:
+    """The messages in a bundle. A message on its own is a list of one."""
+    if not data.startswith(b"#bundle\0"):
+        return [data]
+    messages, i = [], 16
+    while i < len(data):
+        size = struct.unpack_from(">i", data, i)[0]
+        if size <= 0:
+            raise ValueError("not an OSC bundle")
+        messages += unpack(data[i + 4 : i + 4 + size])
+        i += 4 + size
+    return messages
+
+
 def bundle(time: float, messages: Iterable[bytes]) -> bytes:
     """time is a Unix time, like time.time()."""
     seconds = int(time)

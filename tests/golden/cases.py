@@ -249,5 +249,13 @@ EXPR = [
      lambda: n("c'maj e'min").s("superpiano").room(0.3).arp("up")),
     ('every 2 (arp "converge") $ s "superpiano*2" # note "<c\'min7 f\'maj\'i>"', "C",
      lambda: s("superpiano*2").note("<c'min7 f'maj'i>").every(2, arp("converge"))),
+    ('s "midi*2" # cc "74:100 71:20" # midichan "<0 9>"', "C",
+     lambda: s("midi*2").cc("74:100 71:20").midichan("<0 9>")),
+    ('s "midi*2" # ccn "74" # ccv (range 0 127 saw)', "C", lambda: s("midi*2").ccn(74).ccv(saw.range(0, 127))),
+    ('s "midi" # nrpn "<300:5 7:1>" # progNum 3', "C", lambda: s("midi").nrpn("<300:5 7:1>").prog_num(3)),
+    ('s "midi" # nrpnn 300 # nrpnv 5 # polyTouch 50', "C", lambda: s("midi").nrpnn(300).nrpnv(5).poly_touch(50)),
+    ('s "midi" # midibend 10000 # miditouch 64 # midicmd "<start stop>"', "C",
+     lambda: s("midi").midibend(10000).miditouch(64).midicmd("<start stop>")),
+    ('s "bd*2" # lpf (range 200 4000 $ cF 0.5 "unused")', "C", lambda: s("bd*2").lpf(ctrl_in("unused", 0.5).range(200, 4000))),
     *REFERENCE,
 ]

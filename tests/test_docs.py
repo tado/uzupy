@@ -18,6 +18,7 @@ ROOT = Path(__file__).parent.parent
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 REFERENCE = (ROOT / "docs" / "reference.md").read_text(encoding="utf-8")
 FROM_TIDAL = (ROOT / "docs" / "coming-from-tidal.md").read_text(encoding="utf-8")
+MIDI = (ROOT / "docs" / "midi.md").read_text(encoding="utf-8")
 FIRST = (ROOT / "examples" / "first.py").read_text(encoding="utf-8")
 
 
@@ -76,7 +77,7 @@ class DocsTest(unittest.TestCase):
                 self.assertTrue(result["ok"], result.get("error"))
 
     def test_examples(self):
-        for text in (README, REFERENCE, FROM_TIDAL):
+        for text in (README, REFERENCE, FROM_TIDAL, MIDI):
             self.run_all(b for example in re.findall(r"```python\n(.*?)```", text, re.S) for b in blocks(example))
         self.run_all(blocks(FIRST))
 
@@ -109,7 +110,7 @@ class DocsTest(unittest.TestCase):
         for row in re.findall(r"^\| `(\w+)`(?:, `(\w+)`)? \| ", REFERENCE, re.M):
             for name in filter(None, row):
                 with self.subTest(name):
-                    self.assertTrue(name in controls.KINDS or name in controls.ALIASES)
+                    self.assertIn(name, {*controls.KINDS, *controls.ALIASES, *controls._SEVERAL})
 
     def test_names_of_scales_and_chords(self):
         listed = REFERENCE.split("### Scales and chords")[1].split("\n## ")[0]
@@ -119,12 +120,12 @@ class DocsTest(unittest.TestCase):
         self.assertEqual(set(re.findall(r"`(\w+)`", no_bus)), controls._NO_BUS)
 
     def test_links(self):
-        for text in (README, REFERENCE, FROM_TIDAL):
+        for text in (README, REFERENCE, FROM_TIDAL, MIDI):
             anchors = [re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#+ (.*)$", text, re.M)]
             for link in re.findall(r"\]\(#([^)]+)\)", text):
                 with self.subTest(link):
                     self.assertEqual(anchors.count(link), 1)
-        for file, text in (("README.md", README), ("docs/reference.md", REFERENCE), ("docs/x.md", FROM_TIDAL)):
+        for file, text in (("README.md", README), ("docs/reference.md", REFERENCE), ("docs/x.md", FROM_TIDAL), ("docs/x.md", MIDI)):
             for link in re.findall(r"\]\((?!#|https?:)([^)#]+)", text):
                 with self.subTest(link):
                     self.assertTrue((ROOT / file).parent.joinpath(link).exists())

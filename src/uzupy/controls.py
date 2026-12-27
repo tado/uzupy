@@ -204,6 +204,39 @@ def midinote(value: Any) -> Pattern:
 
 KINDS["midinote"] = "note"
 
+
+def _pair(first: str, second: str, doc: str) -> Callable[[Any], Pattern]:
+    def split(v: Any) -> dict:
+        if isinstance(v, Stateful):
+            return {first: v.then(split)}
+        a, colon, b = str(v).partition(":")
+        try:
+            return {first: as_number(a), second: as_number(b)} if colon else {first: as_number(a)}
+        except ValueError:
+            raise ValueError(f"expected two numbers, as in 74:100: {v}") from None
+
+    def pair(value: Any) -> Pattern:
+        return _reify(value, "word").fmap(split)
+
+    pair.__doc__ = doc
+    return pair
+
+
+# MIDI, for a sound that SuperDirt passes on to a MIDI device (docs/midi.md)
+midichan = _control("midichan")
+ccn = _control("ccn")
+ccv = _control("ccv")
+cc = _pair("ccn", "ccv", """A control change: cc("74:100") sets number 74 to 100.""")
+val = _control("val", "int")
+nrpn = _pair("nrpn", "val", """An NRPN: nrpn("300:5") sets number 300 to 5.""")
+KINDS["nrpn"] = "int"
+progNum = _control("progNum")
+midibend = _control("midibend")
+miditouch = _control("miditouch")
+polyTouch = _control("polyTouch")
+midicmd = _control("midicmd", "word")
+_MIDI = {"midichan", "ccn", "ccv", "val", "nrpn", "progNum", "midibend", "miditouch", "polyTouch", "midicmd"}
+
 ALIASES = {
     "sound": "s",
     "up": "note",
@@ -222,6 +255,10 @@ ALIASES = {
     "tremdp": "tremolodepth",
     "phasr": "phaserrate",
     "phasdp": "phaserdepth",
+    "nrpnn": "nrpn",
+    "nrpnv": "val",
+    "prog_num": "progNum",
+    "poly_touch": "polyTouch",
 }
 sound = s
 up = note
@@ -240,6 +277,10 @@ tremr = tremolorate
 tremdp = tremolodepth
 phasr = phaserrate
 phasdp = phaserdepth
+nrpnn = nrpn
+nrpnv = val
+prog_num = progNum
+poly_touch = polyTouch
 
 
 # ── Control busses ────────────────────────────────────
@@ -270,10 +311,10 @@ def _receive_from_bus(name: str) -> Callable[[Any], Pattern]:
     return receive
 
 
-BUSSES = {f"{name}bus": _send_to_bus(ALIASES.get(name, name)) for name in (*KINDS, *ALIASES)}
+_BUS_NAMES = {name: ALIASES.get(name, name) for name in (*KINDS, *ALIASES) if ALIASES.get(name, name) not in _MIDI}
+BUSSES = {f"{name}bus": _send_to_bus(control) for name, control in _BUS_NAMES.items()}
 BUSSES.update(
-    (f"{name}recv", _receive_from_bus(ALIASES.get(name, name)))
-    for name in (*KINDS, *ALIASES) if ALIASES.get(name, name) not in _NO_BUS
+    (f"{name}recv", _receive_from_bus(control)) for name, control in _BUS_NAMES.items() if control not in _NO_BUS
 )
 globals().update(BUSSES)
 
@@ -331,7 +372,7 @@ clouds = _several("clouds", "cloudspos cloudssize cloudsdens cloudstex", cloudsg
 cloudsblend = _several("cloudsblend", "cloudswet cloudsspread cloudsfb cloudsrvb", cloudsgain=1)
 rings = _several("rings", "ringsfreq ringsstruct ringsbright ringsdamp ringspos")
 ripples = _several("ripples", "ripplescf ripplesreson ripplesdrive")
-_SEVERAL = ["lpg", "verb", "clouds", "cloudsblend", "rings", "ripples"]
+_SEVERAL = ["lpg", "verb", "clouds", "cloudsblend", "rings", "ripples", "cc"]
 
 
 def _install_methods() -> None:

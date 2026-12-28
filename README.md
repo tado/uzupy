@@ -28,19 +28,15 @@ This is an early, minimal version. See [what is included](#what-is-included) for
 
 ## Installation
 
-1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Git](https://git-scm.com/). uv sets up the rest, so you do not need to install Python yourself.
+There are two parts to install: uzupy itself, with uv, and the extension for VS Code, from the Visual Studio Marketplace. To hear anything, you also need SuperDirt.
 
-2. Install [uzupy for VS Code](https://marketplace.visualstudio.com/items?itemName=tadokoro.uzupy) from the Visual Studio Marketplace. In VS Code, open the Extensions view, search for `uzupy` and click **Install**. You can also [install it from the terminal](#installing-from-the-terminal).
+### uzupy
 
-3. To hear anything, you also need [SuperCollider and SuperDirt](https://tidalcycles.org/docs/getting-started/tidal_start/).
+[uv](https://docs.astral.sh/uv/) sets up uzupy inside one folder, where you keep your songs. Your other Python environments are not affected, and you do not need to install Python yourself.
 
-uzupy itself goes into the folder where you keep your songs. The extension sets it up when you run your [first pattern](#your-first-pattern).
+1. Install uv by following the [official documentation](https://docs.astral.sh/uv/getting-started/installation/).
 
-### Installing from the terminal
-
-uzupy also contains the extension, so you can install everything without the Marketplace.
-
-1. Create a folder for your songs. You can give it any name except `uzupy`. `--python 3.12` means Python 3.12 or newer, which uv downloads if needed.
+2. Create a folder for your songs. You can give it any name except `uzupy`. `--python 3.12` means Python 3.12 or newer, which uv downloads if needed.
 
    ```bash
    uv init --bare --python 3.12 my-uzu-songs
@@ -50,19 +46,25 @@ uzupy also contains the extension, so you can install everything without the Mar
    cd my-uzu-songs
    ```
 
-2. Add uzupy to the folder.
+3. Add uzupy to the folder. This needs [Git](https://git-scm.com/).
 
    ```bash
    uv add git+https://github.com/tado/uzupy
    ```
 
-3. Add the extension to VS Code.
+### The extension for VS Code
 
-   ```bash
-   uv run uzupy vscode
-   ```
+Install [uzupy for VS Code](https://marketplace.visualstudio.com/items?itemName=tadokoro.uzupy) from the Marketplace: in VS Code, open the Extensions view, search for `uzupy` and click **Install**.
 
-Then open this folder in VS Code for your [first pattern](#your-first-pattern). To use uzupy without VS Code, leave out the last step and run `uv run uzupy` for an interactive session.
+You can also install it without the Marketplace, since uzupy contains a copy. Run this in the folder with your songs.
+
+```bash
+uv run uzupy vscode
+```
+
+### SuperDirt
+
+SuperDirt makes the sound. Install [SuperCollider and SuperDirt](https://tidalcycles.org/docs/getting-started/tidal_start/) by following the guide of TidalCycles.
 
 ### Updating
 
@@ -72,17 +74,11 @@ To update uzupy, run this in the folder with your songs, and then "uzupy: Restar
 uv sync --upgrade-package uzupy
 ```
 
-VS Code updates the extension if it comes from the Marketplace. If you installed it with `uv run uzupy vscode`, run that command again after updating uzupy, and reload the VS Code window.
-
-```bash
-uv run uzupy vscode
-```
-
-To change to the Marketplace, uninstall the extension in the Extensions view first and then install it from there. Otherwise VS Code does not update it.
+VS Code updates the extension if it comes from the Marketplace. If you installed it with `uv run uzupy vscode`, run that command again after updating uzupy, and reload the VS Code window. To change to the Marketplace, uninstall the extension in the Extensions view first and then install it from there. Otherwise VS Code does not update it.
 
 ### Removing
 
-uzupy and its environment are in `.venv` in the folder with your songs, so deleting the folder removes them. Your other Python environments are not affected. Python itself and the download cache are kept by uv and shared between projects. Remove the extension in the Extensions view of VS Code.
+uzupy and its environment are in `.venv` in the folder with your songs, so deleting the folder removes them. Python itself and the download cache are kept by uv and shared between projects. Remove the extension in the Extensions view of VS Code.
 
 If you installed uzupy earlier with `uv tool install`, you can remove that copy with `uv tool uninstall uzupy`.
 
@@ -92,7 +88,7 @@ If you installed uzupy earlier with `uv tool install`, you can remove that copy 
 
 1. Start SuperDirt in SuperCollider by running `SuperDirt.start`. uzupy sends to port 57120, the default.
 
-2. In VS Code, choose **File > Open Folder** and open a folder for your songs, such as a new, empty one. If VS Code asks whether you trust the authors, answer yes. The extension does not run otherwise.
+2. In VS Code, choose **File > Open Folder** and open `my-uzu-songs`. If VS Code asks whether you trust the authors, answer yes. The extension does not run otherwise.
 
 3. In the Explorer on the left, click **New File** and name the file `song.py`. Any name that ends in `.py` will do.
 
@@ -106,7 +102,7 @@ If you installed uzupy earlier with `uv tool install`, you can remove that copy 
    d2 << s("hh*8").gain("1.0 1.3")
    ```
 
-5. Put the cursor on the `d1` line and press **Control+Enter**. The first time in a new folder, the extension offers to set it up. Choose **Set Up**. This adds `pyproject.toml`, `uv.lock` and `.venv` to the folder. Then a kick drum starts to play.
+5. Put the cursor on the `d1` line and press **Control+Enter**. A kick drum starts to play.
 
 6. Do the same on the `d2` line. A hi-hat joins in while the kick drum keeps playing.
 
@@ -124,6 +120,8 @@ If you installed uzupy earlier with `uv tool install`, you can remove that copy 
 - Other patterns keep playing. If the code has a mistake, the error appears on that line and the previous pattern keeps playing.
 - The keys only work in files that import `uzupy`.
 - If you run something that never ends, use "uzupy: Restart" from the Command Palette.
+
+Without VS Code, run `uv run uzupy` in the folder for an interactive session.
 
 ### A longer example
 
@@ -214,7 +212,7 @@ You can also [play MIDI devices and use the knobs of a controller](docs/midi.md)
 Your folder is an ordinary uv project. To use another Python package in your songs, add it there, for example with `uv add numpy`, and run "uzupy: Restart".
 
 The extension looks upwards from the file for the nearest `pyproject.toml` and uses the environment of that project.
-If uzupy is not set up there yet, it offers to do so when you run a block.
+If uzupy is not set up there yet, it offers to do so when you run a block, so for another folder you can skip the uv commands above.
 
 ## Coming from Tidal
 

@@ -8,17 +8,39 @@ Live code music in Python. You write short patterns, run them one block at a tim
 
 ▶ [Watch uzupy in action on YouTube](https://www.youtube.com/watch?v=H4EiYCjV6LA)
 
-## What you need
+## Installation
 
-- [uv](https://docs.astral.sh/uv/getting-started/installation/), which sets up the rest, including Python
-- [Git](https://git-scm.com/), which uv uses to download uzupy
-- [SuperCollider and SuperDirt](https://tidalcycles.org/docs/getting-started/tidal_start/), which make the sound
+This extension runs your code. uzupy itself is installed separately with [uv](https://docs.astral.sh/uv/), inside the folder where you keep your songs.
+
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Git](https://git-scm.com/). You do not need to install Python yourself.
+
+2. Create a folder for your songs. You can give it any name except `uzupy`.
+
+   ```bash
+   uv init --bare --python 3.12 my-uzu-songs
+   ```
+
+   ```bash
+   cd my-uzu-songs
+   ```
+
+3. Add uzupy to the folder.
+
+   ```bash
+   uv add git+https://github.com/tado/uzupy
+   ```
+
+4. Install this extension.
+
+5. Install [SuperCollider and SuperDirt](https://tidalcycles.org/docs/getting-started/tidal_start/), which make the sound.
+
+If you run a block in a folder without uzupy, the extension offers to set it up there with uv.
 
 ## Your first pattern
 
 1. Start SuperDirt in SuperCollider by running `SuperDirt.start`.
 
-2. In VS Code, choose **File > Open Folder** and open an empty folder for your songs. If VS Code asks whether you trust the authors, answer yes. The extension does not run otherwise.
+2. In VS Code, choose **File > Open Folder** and open `my-uzu-songs`. If VS Code asks whether you trust the authors, answer yes. The extension does not run otherwise.
 
 3. Create a file named `song.py` and type this into it.
 
@@ -30,7 +52,7 @@ Live code music in Python. You write short patterns, run them one block at a tim
    d2 << s("hh*8").gain("1.0 1.3")
    ```
 
-4. Put the cursor on the `d1` line and press **Control+Enter**. The first time, the extension offers to set up the folder. Choose **Set Up**. This adds `pyproject.toml`, `uv.lock` and `.venv` to the folder and nothing outside it. Then a kick drum starts to play.
+4. Put the cursor on the `d1` line and press **Control+Enter**. A kick drum starts to play.
 
 5. Do the same on the `d2` line. A hi-hat joins in while the kick drum keeps playing.
 

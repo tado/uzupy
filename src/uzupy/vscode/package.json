@@ -40,7 +40,9 @@
     "extension.js",
     "environment.js",
     "session.js",
-    "blocks.js"
+    "blocks.js",
+    "suggestions.js",
+    "suggestions.json"
   ],
   "main": "./extension.js",
   "activationEvents": [
@@ -90,6 +92,11 @@
           "default": "",
           "scope": "machine",
           "markdownDescription": "Path to the [uv](https://docs.astral.sh/uv/) executable. Leave empty to find it automatically. uv provides both Python and uzupy."
+        },
+        "uzupy.suggestions": {
+          "type": "boolean",
+          "default": true,
+          "description": "Suggest the functions of uzupy with a description and examples while you type."
         }
       }
     }

@@ -119,6 +119,7 @@ If you installed uzupy earlier with `uv tool install`, you can remove that copy 
 
 - Other patterns keep playing. If the code has a mistake, the error appears on that line and the previous pattern keeps playing.
 - The keys only work in files that import `uzupy`.
+- While you type, the extension suggests functions with a description and examples. If you only see the names, press Control+Space or click the arrow next to the name.
 - If you run something that never ends, use "uzupy: Restart" from the Command Palette.
 
 Without VS Code, run `uv run uzupy` in the folder for an interactive session.

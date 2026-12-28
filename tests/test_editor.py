@@ -1,3 +1,4 @@
+import ast
 import json
 import os
 import re
@@ -9,7 +10,9 @@ from pathlib import Path
 from unittest import mock
 
 import uzupy
-from uzupy import editor
+from uzupy import controls, editor
+
+from . import suggestions
 
 ROOT = Path(__file__).parent.parent
 
@@ -54,6 +57,23 @@ class EditorTest(unittest.TestCase):
             self.assertIn(f"| {command['category']}: {command['title']} |", text)
         for setting in contributes["configuration"]["properties"]:
             self.assertIn(f"`{setting}`", text)
+
+    def test_suggestions(self):
+        """The suggestions follow the reference and the code."""
+        written = suggestions.TARGET.read_text(encoding="utf-8")
+        self.assertTrue(written == suggestions.generate(), "run: uv run python -m tests.suggestions")
+        entries = json.loads(written)
+        for entry in entries:
+            with self.subTest(entry["name"]):
+                self.assertTrue(entry["text"])
+                snippets = [entry[place] for place in ("function", "method", "slot") if place in entry]
+                self.assertTrue(snippets)
+                for snippet in snippets:
+                    ast.parse(re.sub(r"\$\{\d+:(\w+)\}|\$1", r"\1", snippet))
+        # The same names as in the reference, where another test looks for everything that uzupy has.
+        names = {entry["name"] for entry in entries}
+        left_out = {*controls.BUSSES, *controls._SUPERFM, "MiniError", "Pattern", "query"}
+        self.assertEqual({*uzupy.__all__, *(n for n in dir(uzupy.Pattern) if n[0] != "_")} - names, left_out)
 
     def test_icon(self):
         """VS Code needs a square PNG of at least 128 pixels."""

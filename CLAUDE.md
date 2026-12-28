@@ -50,6 +50,7 @@ If Tidal is not installed, say so instead of guessing the results.
 2. Add cases to `tests/golden/reference.py` and regenerate.
 3. Describe it in `docs/reference.md` under a heading `### name`, with an example, and add it to the list of links at the top. The tests check the heading but not the list.
 4. Add it to the table in `docs/coming-from-tidal.md`, and to the README if it belongs in the overview.
+5. Update the suggestions of the VS Code extension with `uv run python -m tests.suggestions`. They are made from the reference and the code, so also do this after changing a description or an argument. Never edit `suggestions.json` by hand.
 
 `tests/test_docs.py` runs every Python example and table in the documentation. It also checks that `examples/first.py` is the same as in the README.
 

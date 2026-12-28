@@ -4,6 +4,7 @@ const vscode = require('vscode');
 const { findBlock, isUzupySource } = require('./blocks');
 const { findProject, findUv, projectScript, runUv, setupCommands, usesUzupy } = require('./environment');
 const { Session } = require('./session');
+const { describe, ownNames, suggest } = require('./suggestions');
 
 const UV_GUIDE = 'https://docs.astral.sh/uv/getting-started/installation/';
 
@@ -30,6 +31,7 @@ function activate(context) {
     command('uzupy.evalBlock', evalBlock),
     command('uzupy.hush', hush),
     command('uzupy.restart', restart),
+    vscode.languages.registerCompletionItemProvider({ language: 'python' }, { provideCompletionItems }, '.'),
     vscode.window.onDidChangeActiveTextEditor(updateContext),
     vscode.workspace.onDidChangeTextDocument((e) => {
       if (e.contentChanges.length && problems.has(e.document.uri)) clearError(e.document);
@@ -44,6 +46,35 @@ function updateContext() {
   const document = vscode.window.activeTextEditor?.document;
   const active = document?.languageId === 'python' && isUzupySource(document.getText());
   vscode.commands.executeCommand('setContext', 'uzupy.isUzupyFile', Boolean(active));
+}
+
+// ── Suggestions ──────────────────────────────────
+
+function provideCompletionItems(document, position) {
+  const all = document.getText();
+  if (!isUzupySource(all) || !vscode.workspace.getConfiguration('uzupy').get('suggestions')) return;
+  const found = suggest(all.slice(0, document.offsetAt(position)));
+  if (!found.length) return;
+  const { Function, Method, Variable } = vscode.CompletionItemKind;
+  const items = found.map((entry) => {
+    const kind = entry.place !== 'function' ? Method : entry.snippet.endsWith(')') ? Function : Variable;
+    const item = new vscode.CompletionItem(entry.name, kind);
+    item.detail = entry.signature;
+    item.documentation = new vscode.MarkdownString(describe(entry));
+    item.insertText = new vscode.SnippetString(entry.snippet);
+    item.sortText = entry.order;
+    return item;
+  });
+  // VS Code leaves out the words of the file as soon as there are other suggestions. Without a Python extension,
+  // which knows the names in the file, they would be missing.
+  if (found[0].place === 'function' && !vscode.extensions.getExtension('ms-python.python')) {
+    for (const name of ownNames(all)) {
+      const item = new vscode.CompletionItem(name, Variable);
+      item.sortText = `0${name}`;
+      items.push(item);
+    }
+  }
+  return items;
 }
 
 // ── Running blocks ───────────────────────────────

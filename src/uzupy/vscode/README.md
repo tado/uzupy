@@ -74,6 +74,16 @@ If you hear nothing, look at **uzupy** in the Output panel. It says whether Supe
 - If the code has a mistake, the error appears on that line and the previous pattern keeps playing.
 - The keys only work in Python files that import `uzupy`.
 
+## Suggestions
+
+While you type, the extension suggests the functions of uzupy: after a dot, as in `s("bd*4").ju`, those that change a pattern, and elsewhere those that stand on their own.
+
+- Press **Enter** or **Tab** to insert one. If it has arguments, type the first one and press **Tab** to go to the next.
+- Each has a description and most have an example. If you do not see them, press **Control+Space** or click the arrow next to the name.
+- They only appear in Python files that import `uzupy`, and also when uzupy is not running.
+
+Controls of the busses and the numbered ones of `superfm` are not suggested. The [reference](https://github.com/tado/uzupy/blob/main/docs/reference.md) has all of them.
+
 ## Updating
 
 VS Code updates the extension. uzupy itself is in the folder with your songs. To update it, run this command there, and then "uzupy: Restart" from the Command Palette.
@@ -82,9 +92,10 @@ VS Code updates the extension. uzupy itself is in the folder with your songs. To
 uv sync --upgrade-package uzupy
 ```
 
-## Setting
+## Settings
 
-`uzupy.uvPath` is the path to uv. You only need it if the extension does not find uv by itself.
+- `uzupy.uvPath` is the path to uv. You only need it if the extension does not find uv by itself.
+- `uzupy.suggestions` turns the suggestions on or off. They are on by default.
 
 ## Learn more
 

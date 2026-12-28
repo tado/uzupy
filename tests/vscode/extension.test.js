@@ -9,6 +9,7 @@ const source = (name) => require(path.join(ROOT, 'src/uzupy/vscode', name));
 const { findBlock, isUzupySource } = source('blocks');
 const { SOURCE, findProject, findUv, projectScript, runUv, setupCommands, usesUzupy } = source('environment');
 const { Session } = source('session');
+const { describe, ownNames, placeAt, suggest } = source('suggestions');
 
 const SONG = `from uzupy import *
 
@@ -125,4 +126,50 @@ test('talks to the real uzupy', { skip: !fs.existsSync(projectScript(ROOT)) }, a
   const stuck = session.run({ code: 'while True: pass' });
   session.stop();
   assert.strictEqual((await stuck).ok, false);
+});
+
+test('knows what can be written at the cursor', () => {
+  const at = (text) => placeAt(`from uzupy import *\nimport numpy as np, random\n\n${text}`);
+  for (const text of ['s("bd").', 'd1 << s("bd").ju', 'd1 << (\n    s("bd")\n    .', 'lambda p: p.', 'sine.sl']) {
+    assert.strictEqual(at(text), 'method', text);
+  }
+  for (const text of ['d1.', 'd16.so', 'p("my drums").']) assert.strictEqual(at(text), 'slot', text);
+  for (const text of ['', 'sta', 'd1 << s("bd").jux(re', 's("c\'maj") + no', '"""a "quote" """\nst', 's("bd\nst']) {
+    assert.strictEqual(at(text), 'function', text);
+  }
+  for (const text of [
+    's("bd', 's("0 .', "s('it\\'s", '# ju', 's("#") # .', '"""a\nju', // in strings and comments
+    'gain(0.', 'gain(.', '3e', '"a".', 'x[0].', // numbers, and values that are no patterns
+    'np.', 'random.cho', 'from uzupy import st', 'def st', 'for st', 'lambda st',
+  ]) {
+    assert.strictEqual(at(text), null, text);
+  }
+});
+
+test('suggests functions, methods and controls where they fit', () => {
+  const names = (text) => suggest(text).map((entry) => entry.name);
+  const find = (text, name) => suggest(text).find((entry) => entry.name === name);
+  assert.deepStrictEqual(names('d1.').sort(), ['mute', 'silence', 'solo', 'unmute', 'unsolo']);
+  assert.deepStrictEqual(names('gain(0.'), []);
+  assert.strictEqual(find('s("bd").', 'jux_by').snippet, 'jux_by(${1:amount}, ${2:f})');
+  assert.strictEqual(find('s("bd").', 'room').snippet, 'room(${1:value})');
+  assert.strictEqual(find('s("bd").', 'stack'), undefined);
+  assert.strictEqual(find('d1 << ', 's').snippet, 's("${1:value}")');
+  // A transform without arguments needs its brackets only as a method.
+  assert.strictEqual(find('s("bd").', 'rev').snippet, 'rev()');
+  assert.strictEqual(find('s("bd").jux(', 'rev').snippet, 'rev');
+  const order = suggest('jux(re').map((entry) => entry.order).sort();
+  assert.ok(order.indexOf('0rev') < order.indexOf('1real') && order.indexOf('1real') < order.indexOf('2ringsfreq'));
+});
+
+test('describes a suggestion with examples and a link', () => {
+  const text = describe(suggest('s("bd").').find((entry) => entry.name === 'jux'));
+  assert.match(text, /^`jux\(f\)` plays the original on the left/);
+  assert.match(text, /```python\nd1 << .*\.jux\(rev\)\n```/);
+  assert.match(text, /\[Reference\]\(https:\/\/github\.com\/tado\/uzupy\/.*#jux-jux_by\)$/);
+});
+
+test('finds the names that a file defines', () => {
+  const text = 'chords = "c"\ndef fade(p):\n    x = 1\nif x == 2: pass\nchords = "e"';
+  assert.deepStrictEqual(ownNames(text), ['chords', 'fade', 'x']);
 });

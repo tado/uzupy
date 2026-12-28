@@ -1,0 +1,79 @@
+# uzupy for VS Code
+
+Live code music in Python. You write short patterns, run them one block at a time with **Control+Enter**, and change them while the music keeps playing.
+
+[uzupy](https://github.com/tado/uzupy) belongs to the family of pattern languages around [TidalCycles](https://tidalcycles.org/), such as [Strudel](https://strudel.cc/). Python computes the patterns and [SuperDirt](https://github.com/musikinformatik/SuperDirt) makes the sound.
+
+[![Live coding with uzupy in VS Code](https://img.youtube.com/vi/H4EiYCjV6LA/maxresdefault.jpg)](https://www.youtube.com/watch?v=H4EiYCjV6LA)
+
+▶ [Watch uzupy in action on YouTube](https://www.youtube.com/watch?v=H4EiYCjV6LA)
+
+## What you need
+
+- [uv](https://docs.astral.sh/uv/getting-started/installation/), which sets up the rest, including Python
+- [Git](https://git-scm.com/), which uv uses to download uzupy
+- [SuperCollider and SuperDirt](https://tidalcycles.org/docs/getting-started/tidal_start/), which make the sound
+
+## Your first pattern
+
+1. Start SuperDirt in SuperCollider by running `SuperDirt.start`.
+
+2. In VS Code, choose **File > Open Folder** and open an empty folder for your songs. If VS Code asks whether you trust the authors, answer yes. The extension does not run otherwise.
+
+3. Create a file named `song.py` and type this into it.
+
+   ```python
+   from uzupy import *
+
+   d1 << s("bd*4")
+
+   d2 << s("hh*8").gain("1.0 1.3")
+   ```
+
+4. Put the cursor on the `d1` line and press **Control+Enter**. The first time, the extension offers to set up the folder. Choose **Set Up**. This adds `pyproject.toml`, `uv.lock` and `.venv` to the folder and nothing outside it. Then a kick drum starts to play.
+
+5. Do the same on the `d2` line. A hi-hat joins in while the kick drum keeps playing.
+
+6. Change `bd*4` to `bd(3,8)` and press **Control+Enter** on that line again. The rhythm changes without stopping.
+
+7. Press **Control+Alt+H** (**Control+Option+H** on a Mac) to stop all sound.
+
+If you hear nothing, look at **uzupy** in the Output panel. It says whether SuperDirt was found.
+
+## Keys and commands
+
+| Command | Key | What it does |
+|---|---|---|
+| uzupy: Run Block | Control+Enter | Runs the block between blank lines, or the selected lines |
+| uzupy: Stop All Sound (hush) | Control+Alt+H (Control+Option+H on a Mac) | Stops all sound |
+| uzupy: Restart | | Ends uzupy, for example if you run something that never ends. The next block starts it again |
+
+- Control+Enter is the same on a Mac, not Command+Enter.
+- If the code has a mistake, the error appears on that line and the previous pattern keeps playing.
+- The keys only work in Python files that import `uzupy`.
+
+## Updating
+
+VS Code updates the extension. uzupy itself is in the folder with your songs. To update it, run this command there, and then "uzupy: Restart" from the Command Palette.
+
+```bash
+uv sync --upgrade-package uzupy
+```
+
+## Setting
+
+`uzupy.uvPath` is the path to uv. You only need it if the extension does not find uv by itself.
+
+## Learn more
+
+- [A longer example](https://github.com/tado/uzupy/blob/main/examples/first.py) with drums, chords, a scale and an arpeggio
+- [Reference](https://github.com/tado/uzupy/blob/main/docs/reference.md) of every function, with examples
+- [Coming from Tidal](https://github.com/tado/uzupy/blob/main/docs/coming-from-tidal.md)
+- [Playing in time with Ableton Live and other apps](https://github.com/tado/uzupy/blob/main/docs/link.md)
+- [MIDI devices and controllers](https://github.com/tado/uzupy/blob/main/docs/midi.md)
+
+Something does not work? Please [open an issue](https://github.com/tado/uzupy/issues).
+
+## License
+
+GPL-3.0-or-later. The license covers the code of uzupy, not the music you make with it.

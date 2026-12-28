@@ -13,13 +13,14 @@ from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
 
 SOURCE = files("uzupy") / "vscode"
-FILES = ("package.json", "icon.png", "extension.js", "environment.js", "session.js", "blocks.js")
 
 _TYPES = """<?xml version="1.0" encoding="utf-8"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension=".json" ContentType="application/json" />
   <Default Extension=".js" ContentType="application/javascript" />
   <Default Extension=".png" ContentType="image/png" />
+  <Default Extension=".md" ContentType="text/markdown" />
+  <Default Extension=".txt" ContentType="text/plain" />
   <Default Extension=".vsixmanifest" ContentType="text/xml" />
 </Types>
 """
@@ -59,7 +60,7 @@ def build_vsix(directory: Path) -> Path:
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("[Content_Types].xml", _TYPES)
         z.writestr("extension.vsixmanifest", manifest)
-        for name in FILES:
+        for name in ("package.json", *p["files"]):
             z.writestr(f"extension/{name}", (SOURCE / name).read_bytes())
     return target
 

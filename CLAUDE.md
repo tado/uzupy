@@ -53,7 +53,7 @@ If Tidal is not installed, say so instead of guessing the results.
 
 `tests/test_docs.py` runs every Python example and table in the documentation. It also checks that `examples/first.py` is the same as in the README.
 
-A new file of the extension must be added to `FILES` in `editor.py`.
+A new file of the extension must be added to `files` in its `package.json`. Its README and changelog are shown on the Visual Studio Marketplace, so links in them must be complete addresses. Changes to the extension go under "Unreleased" in the changelog, which becomes the version number when the version is raised.
 
 ## Conventions
 

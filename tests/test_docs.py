@@ -22,6 +22,7 @@ REFERENCE = (ROOT / "docs" / "reference.md").read_text(encoding="utf-8")
 FROM_TIDAL = (ROOT / "docs" / "coming-from-tidal.md").read_text(encoding="utf-8")
 LINK = (ROOT / "docs" / "link.md").read_text(encoding="utf-8")
 MIDI = (ROOT / "docs" / "midi.md").read_text(encoding="utf-8")
+EXTENSION = (ROOT / "src" / "uzupy" / "vscode" / "README.md").read_text(encoding="utf-8")
 FIRST = (ROOT / "examples" / "first.py").read_text(encoding="utf-8")
 LIVE = (ROOT / "examples" / "ableton_live.py").read_text(encoding="utf-8")
 
@@ -85,7 +86,7 @@ class DocsTest(unittest.TestCase):
                 self.assertTrue(result["ok"], result.get("error"))
 
     def test_examples(self):
-        for text in (README, REFERENCE, FROM_TIDAL, MIDI, LINK):
+        for text in (README, REFERENCE, FROM_TIDAL, MIDI, LINK, EXTENSION):
             self.run_all(b for example in re.findall(r"```python\n(.*?)```", text, re.S) for b in blocks(example))
         self.run_all(blocks(FIRST))
         self.run_all(blocks(LIVE))

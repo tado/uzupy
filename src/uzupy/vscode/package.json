@@ -1,7 +1,7 @@
 {
   "name": "uzupy",
   "displayName": "uzupy for VS Code",
-  "description": "Run uzupy live coding blocks with Control+Enter",
+  "description": "Live code music in Python with patterns like those of TidalCycles. Run blocks with Control+Enter",
   "version": "0.6.0",
   "publisher": "tadokoro",
   "license": "GPL-3.0-or-later",
@@ -10,11 +10,37 @@
     "type": "git",
     "url": "https://github.com/tado/uzupy"
   },
+  "homepage": "https://github.com/tado/uzupy#readme",
+  "bugs": {
+    "url": "https://github.com/tado/uzupy/issues"
+  },
   "engines": {
     "vscode": "^1.90.0"
   },
   "categories": [
+    "Programming Languages",
     "Other"
+  ],
+  "keywords": [
+    "uzupy",
+    "live coding",
+    "algorave",
+    "music",
+    "patterns",
+    "python",
+    "tidalcycles",
+    "supercollider",
+    "superdirt"
+  ],
+  "files": [
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE.txt",
+    "icon.png",
+    "extension.js",
+    "environment.js",
+    "session.js",
+    "blocks.js"
   ],
   "main": "./extension.js",
   "activationEvents": [

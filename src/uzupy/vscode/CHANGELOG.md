@@ -1,0 +1,20 @@
+# Changelog
+
+These are the changes to the extension. It has the same version number as uzupy, so a version that is missing here only changed [uzupy itself](https://github.com/tado/uzupy/commits/main/).
+
+## Unreleased
+
+- The extension has a description, a changelog and a license of its own, for the Visual Studio Marketplace.
+
+## 0.4.0
+
+- The extension has an icon.
+
+## 0.3.0
+
+- uzupy is set up inside the folder with your songs. In a folder that is not set up yet, the extension asks first and then does it with uv.
+- If the setup fails, the extension shows the reason.
+
+## 0.2.0
+
+- First version: run blocks with Control+Enter, stop all sound with Control+Alt+H, and see errors on the line where they are.

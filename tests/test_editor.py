@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import tempfile
 import tomllib
 import unittest
@@ -26,6 +27,33 @@ class EditorTest(unittest.TestCase):
             with zipfile.ZipFile(editor.build_vsix(Path(directory))) as z:
                 packed = {n.removeprefix("extension/") for n in z.namelist() if n.startswith("extension/")}
         self.assertEqual(packed, {p.name for p in editor.SOURCE.iterdir()})
+
+    def test_license(self):
+        """The extension carries a copy, since only its own folder is published."""
+        copy = (editor.SOURCE / "LICENSE.txt").read_text(encoding="utf-8")
+        self.assertEqual(copy, (ROOT / "LICENSE").read_text(encoding="utf-8"))
+
+    def test_links_work_on_the_marketplace(self):
+        """There, links cannot be relative, and pictures need https and must not be SVG."""
+        here = "https://github.com/tado/uzupy/blob/main/"
+        for name in ("README.md", "CHANGELOG.md"):
+            text = (editor.SOURCE / name).read_text(encoding="utf-8")
+            for link in re.findall(r"\]\(([^)]+)\)", text):
+                with self.subTest(link):
+                    self.assertTrue(link.startswith("https://"))
+                    if link.startswith(here):
+                        self.assertTrue((ROOT / link.removeprefix(here)).exists())
+            for picture in re.findall(r"!\[[^\]]*\]\(([^)]+)\)", text):
+                with self.subTest(picture):
+                    self.assertFalse(picture.endswith(".svg"))
+
+    def test_the_readme_lists_every_command_and_setting(self):
+        contributes = json.loads((editor.SOURCE / "package.json").read_text(encoding="utf-8"))["contributes"]
+        text = (editor.SOURCE / "README.md").read_text(encoding="utf-8")
+        for command in contributes["commands"]:
+            self.assertIn(f"| {command['category']}: {command['title']} |", text)
+        for setting in contributes["configuration"]["properties"]:
+            self.assertIn(f"`{setting}`", text)
 
     def test_icon(self):
         """VS Code needs a square PNG of at least 128 pixels."""

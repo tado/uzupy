@@ -2,7 +2,7 @@
 
 These are the changes to the extension. It has the same version number as uzupy, so a version that is missing here only changed [uzupy itself](https://github.com/tado/uzupy/commits/main/).
 
-## Unreleased
+## 0.6.1
 
 - The extension has a description, a changelog and a license of its own, for the Visual Studio Marketplace.
 

@@ -411,7 +411,7 @@ class _Once:
         return "<once>"
 
 
-once = _Once()
+once = asap = _Once()
 
 
 def hush() -> None:
@@ -498,6 +498,6 @@ def superdirt(host: str = "127.0.0.1", port: int = 57120, latency: float = 0.2) 
 
 __all__ = [
     *(f"d{i}" for i in range(1, _SLOTS + 1)),
-    "all", "disable_link", "enable_link", "getbpm", "getcps", "getnow", "hush", "once", "p", "panic", "reset_cycles",
-    "set_cycle", "setbpm", "setcps", "superdirt", "unmute_all", "unsolo_all",
+    "all", "asap", "disable_link", "enable_link", "getbpm", "getcps", "getnow", "hush", "once", "p", "panic",
+    "reset_cycles", "set_cycle", "setbpm", "setcps", "superdirt", "unmute_all", "unsolo_all",
 ]

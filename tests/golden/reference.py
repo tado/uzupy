@@ -4,6 +4,9 @@ from fractions import Fraction
 from math import ceil, floor
 
 from uzupy import *  # noqa: F403
+from uzupy.core.pattern import to_time
+from uzupy.library.performance import played_at
+from uzupy.mini import as_note
 
 
 def ticks(p):
@@ -11,6 +14,12 @@ def ticks(p):
     return Pattern(
         lambda b, e: [h for i in range(floor(b * 16), ceil(e * 16)) for h in p.query(Fraction(i, 16), Fraction(i + 1, 16))]
     )
+
+
+def played(time, code):
+    """The Tidal code for a pattern that was played at a certain time."""
+    state = f'st {{controls = M.insert "_t_pattern" (VR {time}) (controls st)}}'
+    return f"let p = {code} in p {{query = \\st -> query p {state}}}"
 
 
 _b = lambda: s("bd sn [cp hh]")  # noqa: E731
@@ -259,4 +268,130 @@ REFERENCE = [
     ('s "sax" # lpfbus 1 "100 200 <500 400>" # room 0.2', "C", lambda: s("sax").lpfbus(1, "100 200 <500 400>").room(0.2)),
     ('squizbus "<1 2>" "1 2 5 1.5" # s "sax*2"', "C", lambda: squizbus("<1 2>", "1 2 5 1.5").s("sax*2")),
     ('s "sax*2" # lpfrecv 2 # hpf 300', "C", lambda: s("sax*2").lpfrecv(2).hpf(300)),
+    # ── Functions that are not in Tidal's reference ──
+    # Starting again
+    ('reset "t f t*2" $ s "<bd sn> cp hh*3"', "C", lambda: s("<bd sn> cp hh*3").reset("t f t*2")),
+    ('reset "t(3,8) <t f>" $ n "0 .. 7" # s "drum"', "C", lambda: n("0 .. 7").s("drum").reset("t(3,8) <t f>")),
+    ('reset "t/1.5" $ s "<a b c> d"', "C", lambda: s("<a b c> d").reset("t/1.5")),
+    ('ticks $ reset "t [f t]" $ slow 3 saw', "D", lambda: ticks(saw.slow(3).reset("t [f t]"))),
+    ('restart "t f t*2" $ s "<bd sn> cp hh*3"', "C", lambda: s("<bd sn> cp hh*3").restart("t f t*2")),
+    ('restart "<t f> t(3,8)" $ s "<a b c> d"', "C", lambda: s("<a b c> d").restart("<t f> t(3,8)")),
+    ('restart "t/2.5" $ s "<a b c>"', "C", lambda: s("<a b c>").restart("t/2.5")),
+    ('ticks $ restart "t t" $ slow 3 saw', "D", lambda: ticks(saw.slow(3).restart("t t"))),
+    ('ticks $ restart "t t" $ s "hh*3" # pan saw', "C", lambda: ticks(s("hh*3").pan(saw).restart("t t"))),
+    ('resetTo "0 0.25 <0.5 0.75>" $ s "<a b> b c d"', "C", lambda: s("<a b> b c d").reset_to("0 0.25 <0.5 0.75>")),
+    ('resetTo "[0, 0.5] ~ -1.25" $ s "<a b> b c d"', "C", lambda: s("<a b> b c d").reset_to("[0, 0.5] ~ -1.25")),
+    ('restartTo "0 <1 2.5>" $ s "<a b c d> e f"', "C", lambda: s("<a b c d> e f").restart_to("0 <1 2.5>")),
+    ('ticks $ restartTo "1.5*2 q" $ slow 3 saw', "D", lambda: ticks(saw.slow(3).restart_to("1.5*2 q"))),
+    # Pieces of a pattern
+    ('into "t f" (hurry 2) $ s "bd sn cp hh"', "C", lambda: s("bd sn cp hh").into("t f", hurry(2))),
+    ('into "t [t f]" (fast "<2 3>") $ s "<bd sn> cp hh*3"', "C",
+     lambda: s("<bd sn> cp hh*3").into("t [t f]", fast("<2 3>"))),
+    ('into "<t f> t*2" rev $ s "<a b> [b c] d e f"', "C", lambda: s("<a b> [b c] d e f").into("<t f> t*2", rev)),
+    ('into "t/1.5" (every 2 rev) $ s "<a b> c d"', "C", lambda: s("<a b> c d").into("t/1.5", every(2, rev))),
+    ('into "t(3,8)" (const $ s "a*2") $ s "bd sn"', "C", lambda: s("bd sn").into("t(3,8)", const(s("a*2")))),
+    ('ticks $ into "t f" (fast 2) $ saw', "D", lambda: ticks(saw.into("t f", fast(2)))),
+    ('chunkInto 4 (hurry 2) $ s "bd sn cp hh"', "C", lambda: s("bd sn cp hh").chunk_into(4, hurry(2))),
+    ('chunkInto "<3 2>" (fast 2) $ s "<bd sn> cp hh*3"', "C",
+     lambda: s("<bd sn> cp hh*3").chunk_into("<3 2>", fast(2))),
+    ('chunkInto 1 rev $ s "a b c"', "C", lambda: s("a b c").chunk_into(1, rev)),
+    ('chunkInto 0 rev $ s "a b c"', "C", lambda: s("a b c").chunk_into(0, rev)),
+    ('chunkInto (-4) (hurry 2) $ s "bd sn cp hh"', "C", lambda: s("bd sn cp hh").chunk_into(-4, hurry(2))),
+    ('playFor 1.5 3.25 $ s "bd*2 sn"', "C", lambda: s("bd*2 sn").play_for(1.5, 3.25)),
+    ('playFor 1 7 $ s "<a b c>/2"', "C", lambda: s("<a b c>/2").play_for(1, 7)),
+    ('playFor 4 2 $ s "bd*2 sn"', "C", lambda: s("bd*2 sn").play_for(4, 2)),
+    ('ticks $ playFor 1.25 2.5 saw', "D", lambda: ticks(saw.play_for(1.25, 2.5))),
+    ('revv $ s "<a b c> d*3"', "C", lambda: s("<a b c> d*3").revv()),
+    ('every 2 revv $ s "<a b c d>/1.5"', "C", lambda: s("<a b c d>/1.5").every(2, revv)),
+    ("ticks $ revv $ slow 3 saw", "D", lambda: ticks(saw.slow(3).revv())),
+    ('revv $ degradeBy 0.4 $ s "hh*8"', "C", lambda: s("hh*8").degrade_by(0.4).revv()),
+    # Rhythms
+    ('beat "0,7,10" 16 $ s "bd"', "C", lambda: s("bd").beat("0,7,10", 16)),
+    ('beat "[0, <4 -1>]" "<8 6>" $ s "<bd sn> cp"', "C", lambda: s("<bd sn> cp").beat("[0, <4 -1>]", "<8 6>")),
+    ('beat "<3.5 9>" "<4 3>" $ s "[bd, hh]"', "C", lambda: s("[bd, hh]").beat("<3.5 9>", "<4 3>")),
+    ('beat 1 4 $ s "bd/3"', "C", lambda: s("bd/3").beat(1, 4)),
+    ('s $ fit 3 ["bd", "sn", "arpy", "arpy:1", "casio"] "0 [~ 1] 2 1"', "C",
+     lambda: s(fit(3, ["bd", "sn", "arpy", "arpy:1", "casio"], "0 [~ 1] 2 1"))),
+    ('fit "<1 2>" [0, 2, 4, 7] "0 .. <3 5>"', "D", lambda: fit("<1 2>", [0, 2, 4, 7], "0 .. <3 5>")),
+    ('fit (-1) [0, 2, 4] "[0, -1]*2 1"', "D", lambda: fit(-1, [0, 2, 4], "[0, -1]*2 1")),
+    # Scales and chords
+    ('scaleWith "major" (raiseDegree 3) "0 .. 8"', "D", lambda: scale_with("major", raise_degree(3), "0 .. 8")),
+    ('scaleWith "<major minor>" (lowerDegree 2) "-3 .. 4"', "D",
+     lambda: scale_with("<major minor>", lower_degree(2), "-3 .. 4")),
+    ('scaleWith "minor" (raiseDegree 1) "0 .. 7"', "D", lambda: scale_with("minor", raise_degree(1), "0 .. 7")),
+    ('scaleWith "major" (raiseDegree 9) "0 .. 7"', "D", lambda: scale_with("major", raise_degree(9), "0 .. 7")),
+    ('scaleWith "major" (raiseDegree (-1)) "0 .. 7"', "D", lambda: scale_with("major", raise_degree(-1), "0 .. 7")),
+    ('scaleWith "major" (lowerDegree 0 . raiseDegree 6) "0 .. 7"', "D",
+     lambda: scale_with("major", lambda notes: lower_degree(0)(raise_degree(6)(notes)), "0 .. 7")),
+    ('scaleWith "major" (take 4) "0 .. 7"', "D", lambda: scale_with("major", lambda notes: notes[:4], "0 .. 7")),
+    ('scaleWith "major" (const [0, 0, 0, 1, 1, 2]) "0 .. 7"', "D",
+     lambda: scale_with("major", lambda notes: [0, 0, 0, 1, 1, 2], "0 .. 7")),
+    ('chromaticiseBy "0 1" "0 4 [7, 9]"', "D", lambda: chromaticise_by("0 1")("0 4 [7, 9]")),
+    ('chromaticiseBy "<2 -2 1.5 -1.5>" "0 4 [7 9]"', "D", lambda: chromaticise_by("<2 -2 1.5 -1.5>")("0 4 [7 9]")),
+    ('chromaticiseBy 0.4 "0 4"', "D", lambda: chromaticise_by(0.4)("0 4")),
+    ('n (chromaticiseBy "<3 -3>" "c e") # s "superpiano"', "C",
+     lambda: n(mini("c e", as_note).chromaticise_by("<3 -3>")).s("superpiano")),
+    ("arpWith reverse $ n \"c'maj e'min7\"", "C", lambda: n("c'maj e'min7").arp_with(lambda notes: notes[::-1])),
+    ('arpWith (take 2) "[0,3,7] <[4,8] 5>"', "D", lambda: arp_with(lambda notes: notes[:2])("[0,3,7] <[4,8] 5>")),
+    ('arpWith (\\x -> x ++ reverse x) "[0,3,7] [4,8]*2"', "D",
+     lambda: arp_with(lambda x: x + x[::-1])("[0,3,7] [4,8]*2")),
+    ('arpWith (const []) ("[0,3,7] 1" :: Pattern Double)', "D", lambda: arp_with(lambda notes: [])("[0,3,7] 1")),
+    ('rolledWith (1/4) "[0,4,7] <[3,5] 2>"', "D", lambda: rolled_with(1 / 4)("[0,4,7] <[3,5] 2>")),
+    ('rolledWith (-1/2) "[0,4,7] <[3,5] 2>"', "D", lambda: rolled_with(-1 / 2)("[0,4,7] <[3,5] 2>")),
+    ('rolledWith 0 "[0,4,7] <[3,5] 2>"', "D", lambda: rolled_with(0)("[0,4,7] <[3,5] 2>")),
+    ("rolledWith (1/8) $ n \"c'maj e'min7\" # s \"superpiano\"", "C",
+     lambda: n("c'maj e'min7").s("superpiano").rolled_with(1 / 8)),
+    # Conditions
+    ('contrastRange (# crush 4) (# speed 2) (pure $ M.singleton "n" (VN 1, VN 3)) $ s "drum*4" # n "0 1 4 <2 5>"', "C",
+     lambda: s("drum*4").n("0 1 4 <2 5>").contrast_range(crush(4), speed(2), {"n": (1, 3)})),
+    ('contrastRange (hurry 2) id (pure $ M.fromList [("n", (VN 1, VN 3)), ("s", (VS "bd", VS "bd"))]) $ s "bd sn bd*2" # n "0 1 [2 5] 3"', "C",
+     lambda: s("bd sn bd*2").n("0 1 [2 5] 3").contrast_range(hurry(2), lambda p: p, {"n": (1, 3), "s": ("bd", "bd")})),
+    ('contrastRange (# crush 4) (# speed 2) (pure $ M.singleton "s" (VS "a", VS "c")) $ s "a b c"', "C",
+     lambda: s("a b c").contrast_range(crush(4), speed(2), {"s": ("a", "c")})),
+    ('unfixRange (# crush 4) (pure $ M.singleton "n" (VN 1, VN 3)) $ s "drum*4" # n "0 1 4 <2 5>"', "C",
+     lambda: s("drum*4").n("0 1 4 <2 5>").unfix_range(crush(4), {"n": (1, 3)})),
+    ('unfixRange (fast 2) (pure $ M.singleton "pan" (VF 0.2, VF 0.5)) $ s "drum*4" # pan "0 0.3 0.5 0.9"', "C",
+     lambda: s("drum*4").pan("0 0.3 0.5 0.9").unfix_range(fast(2), {"pan": (0.2, 0.5)})),
+    # Randomness
+    ('degradeOverBy 4 0.5 $ s "hh*8"', "C", lambda: s("hh*8").degrade_over_by(4, 0.5)),
+    ('degradeOverBy 1 0.3 $ s "hh*8 sn"', "C", lambda: s("hh*8 sn").degrade_over_by(1, 0.3)),
+    ('degradeOverBy 2 "<0.2 0.8>" $ s "<hh cp>*8"', "C", lambda: s("<hh cp>*8").degrade_over_by(2, "<0.2 0.8>")),
+    ('ticks $ degradeOverBy 3 saw $ s "hh*8"', "C", lambda: ticks(s("hh*8").degrade_over_by(3, saw))),
+    ("segment 16 normal", "D", lambda: normal.segment(16)),
+    ("segment 5 $ slow 3 $ normal * 10", "D", lambda: (normal * 10).slow(3).segment(5)),
+    ("fmap fromIntegral $ randStruct 4", "D", lambda: rand_struct(4)),
+    ("fmap fromIntegral $ fast 1.5 $ randStruct 7", "D", lambda: rand_struct(7).fast(1.5)),
+    ("fmap fromIntegral $ randStruct 1", "D", lambda: rand_struct(1)),
+    # Layers
+    (f"jux4 (fast 2) {_B}", "C", lambda: _b().jux4(fast(2))),
+    (f"jux4 (# pan 0.4) {_B}", "C", lambda: _b().jux4(pan(0.4))),
+    (f"juxcut (hurry 2) {_B}", "C", lambda: _b().juxcut(hurry(2))),
+    ('stackwith (pan saw) [s "bd*4", s "hh*3", s "<a b>"]', "C",
+     lambda: stackwith(pan(saw), s("bd*4"), s("hh*3"), s("<a b>"))),
+    ('stackwith (n "0 .. 3") [s "drum*4", s "arpy"]', "C", lambda: stackwith(n("0 .. 3"), s("drum*4"), s("arpy"))),
+    ("stackwith (pan saw) []", "C", lambda: stackwith(pan(saw))),
+    ('interlace (s "bd*4") (s "hh*3")', "C", lambda: interlace(s("bd*4"), s("hh*3"))),
+    ('splat 4 (s "hh*2 cp") $ s "bd sn"', "C", lambda: s("bd sn").splat(4, s("hh*2 cp"))),
+    ('splat "<2 [1 3]>" (s "<a b c>*2" # n "1 2") $ s "bd <sn [cp hh]>" # n 5', "C",
+     lambda: s("bd <sn [cp hh]>").n(5).splat("<2 [1 3]>", s("<a b c>*2").n("1 2"))),
+    # Signals that rise once
+    ("segment 8 envL", "D", lambda: env_l.segment(8)),
+    ("segment 8 envLR", "D", lambda: env_lr.segment(8)),
+    ("segment 8 envEq", "D", lambda: env_eq.segment(8)),
+    ("segment 8 envEqR", "D", lambda: env_eq_r.segment(8)),
+    ('s "hh*8" # gain (2.5 ~> slow 3 envL) # pan (0.5 ~> slow 2 envEq)', "C",
+     lambda: s("hh*8").gain(env_l.slow(3).late(2.5)).pan(env_eq.slow(2).late(0.5))),
+    # Samples
+    ('s "bev*2" # grain 0.2 0.3', "C", lambda: s("bev*2").grain(0.2, 0.3)),
+    ('s "bev*4" # grain "<0 0.5> 0.1" "0.1 0.2 0.3"', "C", lambda: s("bev*4").grain("<0 0.5> 0.1", "0.1 0.2 0.3")),
+    ('grain "0 0.5" "0.1 <0.2 0.3> 0.4" # s "bev"', "C", lambda: grain("0 0.5", "0.1 <0.2 0.3> 0.4").s("bev")),
+    ('s "bev*4" # grain\' "0.2:0.3 <0.4:0.8 0:0.1>"', "C", lambda: s("bev*4").grain("0.2:0.3 <0.4:0.8 0:0.1>")),
+    ('s "bev*2" # begin 0.1 # end 0.6 # grain\' "0.2 0.3:0.5"', "C",
+     lambda: s("bev*2").begin(0.1).end(0.6).grain("0.2 0.3:0.5")),
+    # Playing
+    *(
+        (played(t, f'{name} $ s "<bd sn hh cp>*2"'), "C",
+         lambda f=f, t=t: played_at(f(s("<bd sn hh cp>*2")), to_time(t)))
+        for name, f in (("rtrigger", rtrigger), ("ftrigger", ftrigger)) for t in (0.5, 1.2, 1.5, 1.7, 2.5, 2.9, 3.0)
+    ),
 ]

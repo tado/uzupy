@@ -6,7 +6,7 @@ from fractions import Fraction
 from typing import Any
 
 from ..controls import begin, end, speed, unit
-from ..core.pattern import Hap, Pattern, _with_arg, _with_args, cat, numbers, seq, silence, to_time, unpack
+from ..core.pattern import Hap, Pattern, _with_arg, _with_args, cat, numbers, reify, seq, silence, to_time, unpack
 from ..core.signal import irand
 from ..transforms import transform
 
@@ -84,6 +84,12 @@ def chew(pat: Pattern, n: Any, order: Any) -> Pattern:
 
 
 @transform
+def splat(pat: Pattern, n: Any, other: Any) -> Pattern:
+    """Squeezes a cycle of another pattern into each event, cut into n parts as with chop: splat(4, s("hh*2"))."""
+    return pat.chop(n).set(reify(other).bite(1, pat.fmap(lambda _: 0)))
+
+
+@transform
 def loop_at(pat: Pattern, n: Any) -> Pattern:
     """Fits a sample to n cycles by changing its speed, as in s("breaks125").loop_at(1)."""
     return pat.slow(n).mul(speed(numbers(n).fmap(lambda x: 1 / x))).set(unit("c"))
@@ -100,5 +106,5 @@ def smash(pat: Pattern, n: int, *times: Any, chop: bool = False) -> Pattern:
 
 
 __all__ = [
-    "chew", "loop_at", "randslice", "slice", "smash", "splice", "striate", "striate_by",
+    "chew", "loop_at", "randslice", "slice", "smash", "splat", "splice", "striate", "striate_by",
 ]

@@ -374,7 +374,29 @@ clouds = _several("clouds", "cloudspos cloudssize cloudsdens cloudstex", cloudsg
 cloudsblend = _several("cloudsblend", "cloudswet cloudsspread cloudsfb cloudsrvb", cloudsgain=1)
 rings = _several("rings", "ringsfreq ringsstruct ringsbright ringsdamp ringspos")
 ripples = _several("ripples", "ripplescf ripplesreson ripplesdrive")
-_SEVERAL = ["lpg", "verb", "clouds", "cloudsblend", "rings", "ripples", "cc"]
+
+
+def grain(start: Any, length: Any = None) -> Pattern:
+    """Plays a piece of a sample, from start on and as long as length: grain(0.2, 0.3).
+
+    grain("0.2:0.3") gives the start and the end instead. Tidal's grain'.
+    """
+    if length is not None:
+        return begin(start).set(end(numbers(start).combine(numbers(length), lambda a, b: a + b, "both")))
+    return _reify(start, "word").fmap(_begin_and_end)
+
+
+def _begin_and_end(word: Any) -> dict:
+    places = str(word).split(":")
+    try:
+        if len(places) > 2:
+            raise ValueError
+        return {name: as_number(place) for name, place in zip(("begin", "end"), places)}
+    except ValueError:
+        raise ValueError(f'write grain(0.2, 0.3) or the start and the end as in grain("0.2:0.5"): {word}') from None
+
+
+_SEVERAL = ["lpg", "verb", "clouds", "cloudsblend", "rings", "ripples", "cc", "grain"]
 
 
 def _install_methods() -> None:

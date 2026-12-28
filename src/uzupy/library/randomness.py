@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from fractions import Fraction
 from itertools import accumulate
-from math import cos, floor, pi, sin
+from math import cos, floor, log, pi, sin, sqrt
 from typing import Any
 
-from ..core.pattern import Hap, Pattern, _with_arg, _with_args, as_transform, numbers, sect, seq
-from ..core.signal import signal, time_to_rand, time_to_rands
+from ..core.pattern import Hap, Pattern, _with_arg, _with_args, as_transform, cat, numbers, sect, seq
+from ..core.signal import rand, signal, time_to_rand, time_to_rands
 from ..transforms import transform
 
 
@@ -25,6 +25,27 @@ def randrun(n: Any) -> Pattern:
         return Pattern(q)._split()
 
     return _with_arg(n, lambda k: build(int(k)))
+
+
+def rand_struct(n: int) -> Pattern:
+    """The numbers from 0 to n-1 in steps of random length, which still fill the cycle exactly."""
+
+    def q(b, e):
+        c = floor(b)
+        weights = [1 + floor(3 * time_to_rand(c + Fraction(i, n))) for i in range(n)]
+        ends = [c + Fraction(x, sum(weights)) for x in accumulate(weights)]
+        steps = zip([Fraction(c), *ends], ends)
+        return [Hap(w, p, i) for i, w in enumerate(steps) if (p := sect((b, e), w)) is not None]
+
+    return Pattern(q)._split()
+
+
+def _normal(t: Any) -> float:
+    spread = sqrt(-2 * log(max(0.001, time_to_rand(t))))
+    return max(-3.0, min(3.0, spread * cos(2 * pi * time_to_rand(t + 1000)) + 3)) / 6
+
+
+normal = signal(_normal)
 
 
 # ── Perlin noise ──────────────────────────────────────
@@ -71,6 +92,24 @@ def perlin2(pat: Any) -> Pattern:
 def perlin2_with(x: Any, y: Any) -> Pattern:
     """Noise in two dimensions, with a pattern for each: perlin2_with(sine * 2, cosine * 2)."""
     return numbers(x).combine(numbers(y), _perlin2, "both")
+
+
+# ── Dropping events ───────────────────────────────────
+
+
+@transform
+def degrade_over_by(pat: Pattern, n: int, amount: Any) -> Pattern:
+    """Like degrade_by, but drops the same events for n cycles, as in degrade_over_by(4, 0.5).
+
+    If the amount is a pattern, it goes n times slower too.
+    """
+    noise = cat(*[rand] * n)
+
+    def kept(x):
+        pairs = pat.combine(noise, lambda v, r: (v, r)).filter_values(lambda pair: pair[1] > x)
+        return pairs.fmap(lambda pair: pair[0])
+
+    return numbers(amount).slow(n).both_bind(kept)
 
 
 # ── Sometimes ─────────────────────────────────────────
@@ -139,6 +178,6 @@ def markov_pat(n: Any, start: Any, table: list[list[float]]) -> Pattern:
 
 
 __all__ = [
-    "almost_always", "almost_never", "always", "markov_pat", "never", "perlin", "perlin2", "perlin2_with",
-    "perlin_with", "randrun", "some_cycles", "some_cycles_by",
+    "almost_always", "almost_never", "always", "degrade_over_by", "markov_pat", "never", "normal", "perlin",
+    "perlin2", "perlin2_with", "perlin_with", "rand_struct", "randrun", "some_cycles", "some_cycles_by",
 ]

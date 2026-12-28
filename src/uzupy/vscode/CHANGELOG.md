@@ -2,6 +2,10 @@
 
 These are the changes to the extension. It has the same version number as uzupy, so a version that is missing here only changed [uzupy itself](https://github.com/tado/uzupy/commits/main/).
 
+## Unreleased
+
+- The suggestions include the new functions of uzupy, such as `reset`, `into`, `beat`, `scale_with` and `grain`.
+
 ## 0.7.0
 
 - While you type, the extension suggests the functions and controls of uzupy, with a description and examples. The setting `uzupy.suggestions` turns this off.

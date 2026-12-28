@@ -144,6 +144,18 @@ def _after(pat: Pattern, t: Fraction) -> Pattern:
     return pat.filter_when(lambda start: start >= _next_cycle(t - 1))
 
 
+def mortal(slot: Any, cycles: Any, release: Any) -> Transition:
+    """Changes at once, but the new pattern only lives for some cycles, and then fades out: mortal(1, 4, 2) << ..."""
+
+    def change(now, patterns):
+        new, end = patterns[0], now + to_time(cycles)
+        return stack(
+            new.filter_when(lambda t: t < end), new.fade_out_from(end, release).filter_when(lambda t: t >= end)
+        )
+
+    return Transition(slot, change)
+
+
 # ── Changing the old pattern before it goes ───────────
 
 
@@ -219,5 +231,5 @@ def histpan(slot: Any, n: int) -> Transition:
 
 __all__ = [
     "anticipate", "anticipate_in", "clutch", "clutch_in", "histpan", "interpolate", "interpolate_in", "jump",
-    "jump_in", "jump_mod", "wait", "wait_t", "wash", "wash_in", "xfade", "xfade_in",
+    "jump_in", "jump_mod", "mortal", "wait", "wait_t", "wash", "wash_in", "xfade", "xfade_in",
 ]

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fractions import Fraction
 from itertools import accumulate
-from math import floor, pi, sin
+from math import cos, floor, pi, sin, sqrt
 from typing import Any, Callable
 
 from .pattern import Hap, Pattern, _with_arg, numbers, pure, reify, silence
@@ -21,6 +21,12 @@ saw = signal(lambda t: float(t % 1))
 isaw = signal(lambda t: 1 - float(t % 1))
 tri = signal(lambda t: float(2 * (t % 1) if t % 1 < Fraction(1, 2) else 2 - 2 * (t % 1)))
 square = signal(lambda t: 0 if t % 1 < Fraction(1, 2) else 1)
+
+# These change only once, during cycle 0, and then stay as they are.
+env_l = signal(lambda t: float(max(0, min(t, 1))))
+env_lr = signal(lambda t: 1 - float(max(0, min(t, 1))))
+env_eq = signal(lambda t: sqrt(sin(pi / 2 * float(max(0, min(1 - t, 1))))))
+env_eq_r = signal(lambda t: sqrt(cos(pi / 2 * float(max(0, min(1 - t, 1))))))
 
 
 def smooth(pat: Any) -> Pattern:
@@ -131,6 +137,6 @@ def wchoose_by(pat: Any, *options: Any) -> Pattern:
 
 
 __all__ = [
-    "choose", "choose_by", "cosine", "cycle_choose", "irand", "isaw", "rand", "saw", "signal", "sine",
-    "smooth", "square", "tri", "wchoose", "wchoose_by",
+    "choose", "choose_by", "cosine", "cycle_choose", "env_eq", "env_eq_r", "env_l", "env_lr", "irand", "isaw",
+    "rand", "saw", "signal", "sine", "smooth", "square", "tri", "wchoose", "wchoose_by",
 ]

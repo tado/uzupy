@@ -173,10 +173,10 @@ def forms(name, heading):
     if several:
         shown = several[1]
         stops = ", ".join("${%d:%s}" % (i, a) for i, a in enumerate(shown.split(", "), 1))
-    elif name in {*controls.KINDS, *controls.ALIASES, *controls._SEVERAL}:
+    elif name in {*controls.KINDS, *controls.ALIASES, "cc"}:
         text = name in ("cc", "nrpn") or controls.KINDS[controls.ALIASES.get(name, name)] == "word"
         shown, stops = "value", '"${1:value}"' if text else "${1:value}"
-    elif method:
+    elif method and name not in controls._SEVERAL:
         shown, stops = arguments(method, bound=True)
     elif inspect.isfunction(own):
         shown, stops = arguments(own, bound=False)

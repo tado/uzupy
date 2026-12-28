@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from contextvars import ContextVar
 from fractions import Fraction
-from math import ceil
+from math import ceil, floor
 from typing import Any
 
 from ..core.pattern import Pattern, remembering, to_time
@@ -57,6 +57,18 @@ def qt(pat: Pattern) -> Pattern:
 
 
 @transform
+def rtrigger(pat: Pattern) -> Pattern:
+    """Starts at the nearest cycle to when it is played, which can be a little earlier."""
+    return pat.trigger_with(round)
+
+
+@transform
+def ftrigger(pat: Pattern) -> Pattern:
+    """Starts at the beginning of the cycle in which it is played."""
+    return pat.trigger_with(floor)
+
+
+@transform
 def mtrigger(pat: Pattern, n: int) -> Pattern:
     """Starts at the next cycle that can be divided by n after it is played."""
     return pat.trigger_with(lambda t: n * ceil(t / n))
@@ -68,4 +80,4 @@ def mt(pat: Pattern, n: int) -> Pattern:
     return pat.mtrigger(n)
 
 
-__all__ = ["mt", "mtrigger", "qt", "qtrigger", "trigger", "trigger_with"]
+__all__ = ["ftrigger", "mt", "mtrigger", "qt", "qtrigger", "rtrigger", "trigger", "trigger_with"]

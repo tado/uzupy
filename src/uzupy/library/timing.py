@@ -6,11 +6,12 @@ from fractions import Fraction
 from math import floor
 from typing import Any
 
-from ..controls import end, gain, pan, speed
+from ..controls import cut, end, gain, pan, shape, speed
 from ..core.pattern import (
-    Pattern, _with_arg, _with_args, as_transform, numbers, pure, reify, remembered, seq, silence, stack,
-    to_time,
+    Hap, Pattern, _with_arg, _with_args, as_transform, numbers, pure, reify, remembered, sect, seq, silence,
+    stack, to_time, unpack,
 )
+from ..core.signal import sine
 from ..transforms import transform
 
 # ── Speeding up and slowing down ──────────────────────
@@ -98,6 +99,23 @@ def stretch(pat: Pattern) -> Pattern:
     return Pattern(q)._split()
 
 
+@transform
+def play_for(pat: Pattern, start: Any, stop: Any) -> Pattern:
+    """Plays only from one cycle to another, and is silent before and after: play_for(4, 8)."""
+    span = to_time(start), to_time(stop)
+    return Pattern(lambda b, e: pat.query(*part) if (part := sect(span, (b, e))) is not None else [])
+
+
+@transform
+def revv(pat: Pattern) -> Pattern:
+    """Plays the whole pattern backwards, and not each cycle on its own as rev does."""
+
+    def flip(span):
+        return span and (-span[1], -span[0])
+
+    return Pattern(lambda b, e: [Hap(flip(h.whole), flip(h.part), h.value) for h in pat.query(-e, -b)])
+
+
 # ── Shifting ──────────────────────────────────────────
 
 
@@ -148,6 +166,12 @@ def rolled_by(pat: Pattern, share: Any) -> Pattern:
 
 
 @transform
+def rolled_with(pat: Pattern, share: Any) -> Pattern:
+    """The same as rolled_by."""
+    return pat.rolled_by(share)
+
+
+@transform
 def spin(pat: Pattern, n: Any) -> Pattern:
     """Layers n copies, each shifted in time and panned to another place."""
 
@@ -165,6 +189,18 @@ def jux_by(pat: Pattern, amount: Any, f: Any) -> Pattern:
     """Like jux, but less far apart: 0 is in the middle and 1 is the same as jux."""
     middle, half = pat.add(pan(0.5)), pan(numbers(amount).div(2))
     return stack(middle.sub(half), as_transform(f)(middle.add(half)))
+
+
+@transform
+def jux4(pat: Pattern, f: Any) -> Pattern:
+    """Like jux for 4 speakers: the pattern plays at pan 5/8 and the changed copy at pan 1/8."""
+    return stack(pat.set(pan(5 / 8)), as_transform(f)(pat.set(pan(1 / 8))))
+
+
+@transform
+def juxcut(pat: Pattern, f: Any) -> Pattern:
+    """Like jux, but each side has a cut group of its own, so that long samples do not overlap."""
+    return stack(pat.set(pan(0)).set(cut(-1)), as_transform(f)(pat.set(pan(1)).set(cut(-2))))
 
 
 @transform
@@ -236,6 +272,17 @@ def weave_with(cycles: Any, base: Any, *fs: Any) -> Pattern:
     return stack(*parts)._fast(1 / cycles)
 
 
+def interlace(first: Any, second: Any) -> Pattern:
+    """Plays two patterns, and takes turns distorting one and then the other over 16 cycles."""
+    return weave(16, shape(sine * 0.9), first, second)
+
+
+def stackwith(base: Any, *pats: Any) -> Pattern:
+    """Like weave, but the control pattern keeps its speed: stackwith(pan(sine), s("bd*4"), s("hh*8"))."""
+    base, pats = reify(base), unpack(pats)
+    return stack(*(reify(p).set(base._early(Fraction(i, len(pats)))) for i, p in enumerate(pats)))
+
+
 def tabby(n: int, first: Any, second: Any) -> Pattern:
     """Weaves two patterns together like cloth, with n threads each way."""
     there, back = list(range(n)), list(range(n))[::-1]
@@ -252,6 +299,7 @@ def tabby(n: int, first: Any, second: Any) -> Pattern:
 
 __all__ = [
     "compress", "echo", "echo_with", "fast_gap", "fast_squeeze", "ghost", "ghost_by", "ghost_with", "hurry",
-    "inside", "jux_by", "outside", "press", "press_by", "rolled", "rolled_by", "slow_squeeze", "spin",
-    "stretch", "swing", "swing_by", "tabby", "weave", "weave_with", "within", "zoom",
+    "inside", "interlace", "jux4", "jux_by", "juxcut", "outside", "play_for", "press", "press_by", "revv",
+    "rolled", "rolled_by", "rolled_with", "slow_squeeze", "spin", "stackwith", "stretch", "swing",
+    "swing_by", "tabby", "weave", "weave_with", "within", "zoom",
 ]

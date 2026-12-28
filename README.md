@@ -264,17 +264,17 @@ The [reference](docs/reference.md) describes every function with an example. In 
 - **Mini-notation**: `[a b]` `[a, b]` `<a b>` `{a b c}%4` `*` `/` `!` `@` `_` `~` `?` `|` `.` `..` `(3,8,2)` `bd:3` `^name`, and note names (`c4` `ef5`)
 - **Chords**: `note("c'maj e'min7")`, with all 134 chord names from Tidal, listed in `src/uzupy/chords.py`. Add `'i` to invert, `'o` to open, `'d1` to drop a note and `'5` to set the number of notes, as in `c'maj'5'i`. For a chord two cycles long, write `[c'maj]/2`
 - **Combining**: `stack` `cat` `seq` `timecat` `randcat` `wrandcat` `append` `wedge` `run` `scan`, and `set` `keep` `add` `sub` `mul` `div` `mod`
-- **Time**: `fast` `slow` `hurry` `early` `late` `rev` `zoom` `compress` `within` `inside` `outside` `press` `swing` `rolled` `off` `echo` `ghost` `jux` `jux_by` `spin` `weave` and more. Times can be written as `"q"` for a quarter of a cycle, `"e"` for an eighth and so on
-- **Repeating, cutting and shuffling**: `ply` `stutter` `stripe` `iter` `palindrome` `linger` `trunc` `chunk` `bite` `ribbon` `shuffle` `scramble` `rot` `superimpose` `layer` `arp` `spread` `step` and more
+- **Time**: `fast` `slow` `hurry` `early` `late` `rev` `zoom` `compress` `within` `inside` `outside` `press` `swing` `rolled` `off` `echo` `ghost` `jux` `jux_by` `spin` `weave` `play_for` and more. Times can be written as `"q"` for a quarter of a cycle, `"e"` for an eighth and so on
+- **Repeating, cutting and shuffling**: `ply` `stutter` `stripe` `iter` `palindrome` `linger` `trunc` `chunk` `into` `bite` `ribbon` `reset` `restart` `shuffle` `scramble` `rot` `superimpose` `layer` `arp` `spread` `step` and more
 - **Conditions**: `every` `when` `whenmod` `sometimes` `often` `rarely` `some_cycles` `fix` `contrast` `squeeze` `select` and more
-- **Rhythms**: `struct` `euclid` `euclid_full` `distrib` `mask` `sew` `stitch` `binary` `ascii` `necklace` and more
-- **Samples**: `chop` `striate` `slice` `splice` `randslice` `chew` `loop_at` `smash` `gap`
-- **Continuous signals**: `sine` `cosine` `saw` `isaw` `tri` `square` `rand` `irand` `perlin`, with `.range()` and `.segment()`, and `smooth` to glide between the values of a pattern
+- **Rhythms**: `struct` `euclid` `euclid_full` `distrib` `beat` `mask` `sew` `stitch` `binary` `ascii` `necklace` and more
+- **Samples**: `chop` `striate` `slice` `splice` `randslice` `chew` `loop_at` `smash` `gap` `grain`
+- **Continuous signals**: `sine` `cosine` `saw` `isaw` `tri` `square` `env_l` `rand` `irand` `perlin` `normal`, with `.range()` and `.segment()`, and `smooth` to glide between the values of a pattern
 - **Random choice**: `choose` `cycle_choose` `wchoose` `degrade_by` `randrun` `markov_pat`. Each option of `choose` is a single value. To pick from a Python list, write `choose(*names)`
-- **Scales**: `scale("major", "0 .. 7")`, with all 76 scales from Tidal, listed by `scale_list`. Add your own with `get_scale`
+- **Scales**: `scale("major", "0 .. 7")`, with all 76 scales from Tidal, listed by `scale_list`. Add your own with `get_scale`, or change one with `scale_with`
 - **Whole pieces**: `ur` `seq_p` `seq_p_loop` `fade_in` `fade_out`
 - **Playing**: `d1` to `d16`, `p("any name")`, `.silence()` `.mute()` `.unmute()` `.solo()` `.unsolo()`, and `unmute_all()` `unsolo_all()` `once` `hush()` `panic()` `setcps()` `setbpm()` `reset_cycles()` `set_cycle()` `superdirt(port=...)`. `all` applies a transform to everything. A pattern with `.qtrigger()` starts from its beginning when you run it. `d1` to `d12` each have effects such as `room` and `delay` of their own, and all other slots share those of `d1` unless you set `.orbit()`
-- **Transitions**: `xfade` `clutch` `interpolate` `anticipate`, each with a version that takes the number of cycles (`xfade_in`), and `jump` `jump_in` `jump_mod` `wait` `wait_t` `wash` `wash_in` `histpan`. As in Tidal, `interpolate` stays tied to the old pattern even after it has finished, so the new one only sounds where the old one does. To end that, run the new pattern again with `d1 <<`
+- **Transitions**: `xfade` `clutch` `interpolate` `anticipate`, each with a version that takes the number of cycles (`xfade_in`), and `jump` `jump_in` `jump_mod` `wait` `wait_t` `wash` `wash_in` `mortal` `histpan`. As in Tidal, `interpolate` stays tied to the old pattern even after it has finished, so the new one only sounds where the old one does. To end that, run the new pattern again with `d1 <<`
 - **State**: `take` `count` `count_to` give a new value to every event that is played. `set_state` stores a value or a pattern, and `"^name"` reads it
 - **Ableton Link**: `enable_link()` keeps uzupy in time with Ableton Live and other apps on the network, and `disable_link()` ends it. See [Ableton Link](docs/link.md)
 - **MIDI**: play devices with `.s("midi")` and `midichan` `cc` `ccn` `ccv` and so on, and use the knobs of a controller with `ctrl_in(23)` or `"^23"`. See [MIDI](docs/midi.md)
@@ -283,7 +283,7 @@ The [reference](docs/reference.md) describes every function with an example. In 
 
 If you run just a pattern, such as `s("bd*4").every(2, rev)`, the events of its first cycle appear under `uzupy` in the Output panel.
 
-Not included yet: functions that work with the steps of a pattern, such as `stepcat`, and some others. [Coming from Tidal](docs/coming-from-tidal.md#not-included) lists them, with other ways to write some of them.
+Not included yet: functions that work with the steps of a pattern, such as `stepcat`, and a few others. [Coming from Tidal](docs/coming-from-tidal.md#not-included) lists them, with other ways to write some of them.
 
 ## Structure
 

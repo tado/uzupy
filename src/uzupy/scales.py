@@ -117,6 +117,41 @@ def to_scale(notes: Sequence[int | float], steps: Any, octave: int | float = 12)
     return numbers(steps).fmap(lambda step: _note(step, notes, octave)) if notes else silence
 
 
+def scale_with(name: Any, change: Callable[[list], Sequence[int | float]], steps: Any) -> Pattern:
+    """Like scale, but changes the notes of the scale first, as in scale_with("major", raise_degree(3), "0 .. 7").
+
+    change is given the list of notes and returns another.
+    """
+
+    def changed(name):
+        notes, out = list(change(list(look_up(SCALES, name, "scale")))), []
+        while notes:  # a note that is there twice is left out, in the same way as in Tidal
+            out.append(notes.pop(0))
+            if notes and notes[0] == out[-1]:
+                notes.pop(0)
+        return out
+
+    return numbers(steps).combine(words(name), lambda step, name: _note(step, changed(name)))
+
+
+def raise_degree(n: int) -> Callable[[list], list]:
+    """For scale_with: raises one note of a scale by a semitone. 0 is the root."""
+    return _move_degree(n, 1)
+
+
+def lower_degree(n: int) -> Callable[[list], list]:
+    """For scale_with: lowers one note of a scale by a semitone. 0 is the root."""
+    return _move_degree(n, -1)
+
+
+def _move_degree(n: int, by: int) -> Callable[[list], list]:
+    def change(notes):
+        at = n if 0 <= n < len(notes) else len(notes) - 1  # as in Tidal, the last note if there is no such one
+        return [note + by if i == at else note for i, note in enumerate(notes)]
+
+    return change
+
+
 def _note(step: Any, notes: Sequence[int | float], octave: int | float = 12) -> int | float:
     if not isinstance(step, (int, float, Fraction)) or step != int(step):
         raise ValueError(f"a scale step must be a whole number: {step!r}")
@@ -124,4 +159,4 @@ def _note(step: Any, notes: Sequence[int | float], octave: int | float = 12) -> 
     return notes[index] + octave * times
 
 
-__all__ = ["get_scale", "scale", "to_scale"]
+__all__ = ["get_scale", "lower_degree", "raise_degree", "scale", "scale_with", "to_scale"]

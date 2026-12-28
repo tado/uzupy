@@ -5,19 +5,19 @@ If you know Tidal, [Coming from Tidal](coming-from-tidal.md) shows the same func
 
 - **[Basics](#basics)**
 - **[Mini-notation](#mini-notation)**: [Notes, lengths and chords](#notes-lengths-and-chords)
-- **[Playing](#playing)**: [d1 to d16](#d1-to-d16) · [mute, unmute, solo, unsolo, unmute_all, unsolo_all](#mute-unmute-solo-unsolo-unmute_all-unsolo_all) · [p](#p) · [once](#once) · [hush, panic](#hush-panic) · [setcps, setbpm, getcps, getbpm](#setcps-setbpm-getcps-getbpm) · [enable_link, disable_link](#enable_link-disable_link) · [getnow, set_cycle, reset_cycles](#getnow-set_cycle-reset_cycles) · [all](#all) · [trigger, qtrigger, qt, mtrigger, mt, trigger_with](#trigger-qtrigger-qt-mtrigger-mt-trigger_with) · [superdirt](#superdirt) · [draw_line](#draw_line)
-- **[Making patterns](#making-patterns)**: [mini](#mini) · [pure, silence](#pure-silence) · [stack, overlay](#stack-overlay) · [cat](#cat) · [seq, fastcat](#seq-fastcat) · [timecat](#timecat) · [randcat, wrandcat](#randcat-wrandcat) · [append, fast_append](#append-fast_append) · [wedge](#wedge) · [run, scan](#run-scan) · [step, steps](#step-steps) · [permstep](#permstep) · [lindenmayer](#lindenmayer) · [flatpat](#flatpat) · [const](#const)
+- **[Playing](#playing)**: [d1 to d16](#d1-to-d16) · [mute, unmute, solo, unsolo, unmute_all, unsolo_all](#mute-unmute-solo-unsolo-unmute_all-unsolo_all) · [p](#p) · [once](#once) · [asap](#asap) · [hush, panic](#hush-panic) · [setcps, setbpm, getcps, getbpm](#setcps-setbpm-getcps-getbpm) · [enable_link, disable_link](#enable_link-disable_link) · [getnow, set_cycle, reset_cycles](#getnow-set_cycle-reset_cycles) · [all](#all) · [trigger, qtrigger, qt, mtrigger, mt, trigger_with](#trigger-qtrigger-qt-mtrigger-mt-trigger_with) · [rtrigger, ftrigger](#rtrigger-ftrigger) · [superdirt](#superdirt) · [draw_line](#draw_line)
+- **[Making patterns](#making-patterns)**: [mini](#mini) · [pure, silence](#pure-silence) · [stack, overlay](#stack-overlay) · [cat](#cat) · [seq, fastcat](#seq-fastcat) · [timecat](#timecat) · [randcat, wrandcat](#randcat-wrandcat) · [append, fast_append](#append-fast_append) · [wedge](#wedge) · [run, scan](#run-scan) · [step, steps](#step-steps) · [permstep](#permstep) · [fit](#fit) · [lindenmayer](#lindenmayer) · [flatpat](#flatpat) · [const](#const)
 - **[Combining values](#combining-values)**: [set](#set) · [add, sub, mul, div, mod](#add-sub-mul-div-mod) · [keep](#keep)
-- **[Time](#time)**: [fast, slow](#fast-slow) · [hurry](#hurry) · [early, late](#early-late) · [rev](#rev) · [fast_gap](#fast_gap) · [compress, zoom](#compress-zoom) · [within](#within) · [inside, outside](#inside-outside) · [fast_squeeze, slow_squeeze](#fast_squeeze-slow_squeeze) · [stretch](#stretch) · [press, press_by](#press-press_by) · [swing, swing_by](#swing-swing_by) · [brak](#brak) · [rolled, rolled_by](#rolled-rolled_by) · [segment](#segment) · [filter_when](#filter_when)
-- **[Repeating, cutting and reordering](#repeating-cutting-and-reordering)**: [ply, ply_with](#ply-ply_with) · [stutter](#stutter) · [stripe, slowstripe](#stripe-slowstripe) · [space_out](#space_out) · [iter, iter_back](#iter-iter_back) · [palindrome](#palindrome) · [linger, trunc](#linger-trunc) · [loop_first, time_loop](#loop_first-time_loop) · [ribbon, rib](#ribbon-rib) · [chunk, chunk_back](#chunk-chunk_back) · [bite](#bite) · [shuffle, scramble](#shuffle-scramble) · [rot](#rot) · [snowball, soak](#snowball-soak) · [spread, fastspread, spread_choose](#spread-fastspread-spread_choose) · [spreadf](#spreadf)
-- **[Layers and stereo](#layers-and-stereo)**: [superimpose](#superimpose) · [layer](#layer) · [off](#off) · [echo, echo_with](#echo-echo_with) · [ghost, ghost_by, ghost_with](#ghost-ghost_by-ghost_with) · [jux, jux_by](#jux-jux_by) · [spin](#spin) · [weave, weave_with](#weave-weave_with) · [tabby](#tabby)
-- **[Conditions](#conditions)**: [every](#every) · [fold_every](#fold_every) · [when, when_t](#when-when_t) · [whenmod](#whenmod) · [ifp](#ifp) · [while_](#while_) · [fix, unfix](#fix-unfix) · [fix_range](#fix_range) · [contrast, contrast_by](#contrast-contrast_by) · [squeeze](#squeeze) · [inhabit](#inhabit) · [select, select_f](#select-select_f) · [pick_f](#pick_f)
-- **[Rhythms](#rhythms)**: [struct](#struct) · [substruct](#substruct) · [mask](#mask) · [euclid, euclid_inv](#euclid-euclid_inv) · [euclid_full](#euclid_full) · [distrib](#distrib) · [sew, stitch](#sew-stitch) · [inv](#inv) · [binary, binary_n, ascii](#binary-binary_n-ascii) · [necklace](#necklace)
-- **[Randomness](#randomness)**: [rand, irand](#rand-irand) · [randrun](#randrun) · [perlin, perlin_with, perlin2, perlin2_with](#perlin-perlin_with-perlin2-perlin2_with) · [choose, cycle_choose, wchoose](#choose-cycle_choose-wchoose) · [choose_by, wchoose_by](#choose_by-wchoose_by) · [degrade, degrade_by, undegrade_by](#degrade-degrade_by-undegrade_by) · [sometimes_by, always, almost_always, often, sometimes, rarely, almost_never, never](#sometimes_by-always-almost_always-often-sometimes-rarely-almost_never-never) · [some_cycles, some_cycles_by](#some_cycles-some_cycles_by) · [markov_pat](#markov_pat)
-- **[Continuous signals](#continuous-signals)**: [sine, cosine, saw, isaw, tri, square](#sine-cosine-saw-isaw-tri-square) · [range, rangex](#range-rangex) · [quantise](#quantise) · [smooth](#smooth) · [signal](#signal)
-- **[Harmony](#harmony)**: [scale](#scale) · [get_scale, to_scale](#get_scale-to_scale) · [arp](#arp) · [arpeggiate, arpg](#arpeggiate-arpg) · [scale_list, scale_table, chord_list, chord_table](#scale_list-scale_table-chord_list-chord_table) · [Scales and chords](#scales-and-chords)
-- **[Samples](#samples)**: [chop](#chop) · [striate, striate_by](#striate-striate_by) · [slice, splice](#slice-splice) · [randslice](#randslice) · [chew](#chew) · [loop_at](#loop_at) · [smash](#smash) · [gap](#gap)
-- **[Fades and transitions](#fades-and-transitions)**: [fade_in, fade_out, fade_in_from, fade_out_from](#fade_in-fade_out-fade_in_from-fade_out_from) · [xfade, xfade_in](#xfade-xfade_in) · [clutch, clutch_in](#clutch-clutch_in) · [interpolate, interpolate_in](#interpolate-interpolate_in) · [anticipate, anticipate_in](#anticipate-anticipate_in) · [jump, jump_in, jump_mod](#jump-jump_in-jump_mod) · [wait, wait_t](#wait-wait_t) · [wash, wash_in](#wash-wash_in) · [histpan](#histpan)
+- **[Time](#time)**: [fast, slow](#fast-slow) · [hurry](#hurry) · [early, late](#early-late) · [rev](#rev) · [revv](#revv) · [fast_gap](#fast_gap) · [compress, zoom](#compress-zoom) · [within](#within) · [play_for](#play_for) · [inside, outside](#inside-outside) · [fast_squeeze, slow_squeeze](#fast_squeeze-slow_squeeze) · [stretch](#stretch) · [press, press_by](#press-press_by) · [swing, swing_by](#swing-swing_by) · [brak](#brak) · [rolled, rolled_by](#rolled-rolled_by) · [rolled_with](#rolled_with) · [segment](#segment) · [filter_when](#filter_when)
+- **[Repeating, cutting and reordering](#repeating-cutting-and-reordering)**: [ply, ply_with](#ply-ply_with) · [stutter](#stutter) · [stripe, slowstripe](#stripe-slowstripe) · [space_out](#space_out) · [iter, iter_back](#iter-iter_back) · [palindrome](#palindrome) · [linger, trunc](#linger-trunc) · [loop_first, time_loop](#loop_first-time_loop) · [ribbon, rib](#ribbon-rib) · [reset, restart](#reset-restart) · [reset_to, restart_to](#reset_to-restart_to) · [chunk, chunk_back](#chunk-chunk_back) · [into](#into) · [chunk_into](#chunk_into) · [bite](#bite) · [shuffle, scramble](#shuffle-scramble) · [rot](#rot) · [snowball, soak](#snowball-soak) · [spread, fastspread, spread_choose](#spread-fastspread-spread_choose) · [spreadf](#spreadf)
+- **[Layers and stereo](#layers-and-stereo)**: [superimpose](#superimpose) · [layer](#layer) · [off](#off) · [echo, echo_with](#echo-echo_with) · [ghost, ghost_by, ghost_with](#ghost-ghost_by-ghost_with) · [jux, jux_by](#jux-jux_by) · [jux4](#jux4) · [juxcut](#juxcut) · [spin](#spin) · [weave, weave_with](#weave-weave_with) · [stackwith](#stackwith) · [interlace](#interlace) · [tabby](#tabby)
+- **[Conditions](#conditions)**: [every](#every) · [fold_every](#fold_every) · [when, when_t](#when-when_t) · [whenmod](#whenmod) · [ifp](#ifp) · [while_](#while_) · [fix, unfix](#fix-unfix) · [fix_range](#fix_range) · [unfix_range](#unfix_range) · [contrast, contrast_by](#contrast-contrast_by) · [contrast_range](#contrast_range) · [squeeze](#squeeze) · [inhabit](#inhabit) · [select, select_f](#select-select_f) · [pick_f](#pick_f)
+- **[Rhythms](#rhythms)**: [struct](#struct) · [substruct](#substruct) · [mask](#mask) · [euclid, euclid_inv](#euclid-euclid_inv) · [euclid_full](#euclid_full) · [distrib](#distrib) · [beat](#beat) · [sew, stitch](#sew-stitch) · [inv](#inv) · [binary, binary_n, ascii](#binary-binary_n-ascii) · [necklace](#necklace)
+- **[Randomness](#randomness)**: [rand, irand](#rand-irand) · [randrun](#randrun) · [rand_struct](#rand_struct) · [normal](#normal) · [perlin, perlin_with, perlin2, perlin2_with](#perlin-perlin_with-perlin2-perlin2_with) · [choose, cycle_choose, wchoose](#choose-cycle_choose-wchoose) · [choose_by, wchoose_by](#choose_by-wchoose_by) · [degrade, degrade_by, undegrade_by](#degrade-degrade_by-undegrade_by) · [degrade_over_by](#degrade_over_by) · [sometimes_by, always, almost_always, often, sometimes, rarely, almost_never, never](#sometimes_by-always-almost_always-often-sometimes-rarely-almost_never-never) · [some_cycles, some_cycles_by](#some_cycles-some_cycles_by) · [markov_pat](#markov_pat)
+- **[Continuous signals](#continuous-signals)**: [sine, cosine, saw, isaw, tri, square](#sine-cosine-saw-isaw-tri-square) · [env_l, env_lr, env_eq, env_eq_r](#env_l-env_lr-env_eq-env_eq_r) · [range, rangex](#range-rangex) · [quantise](#quantise) · [smooth](#smooth) · [signal](#signal)
+- **[Harmony](#harmony)**: [scale](#scale) · [get_scale, to_scale](#get_scale-to_scale) · [scale_with, raise_degree, lower_degree](#scale_with-raise_degree-lower_degree) · [arp](#arp) · [arpeggiate, arpg](#arpeggiate-arpg) · [arp_with](#arp_with) · [chromaticise_by](#chromaticise_by) · [scale_list, scale_table, chord_list, chord_table](#scale_list-scale_table-chord_list-chord_table) · [Scales and chords](#scales-and-chords)
+- **[Samples](#samples)**: [chop](#chop) · [striate, striate_by](#striate-striate_by) · [slice, splice](#slice-splice) · [randslice](#randslice) · [grain](#grain) · [chew](#chew) · [splat](#splat) · [loop_at](#loop_at) · [smash](#smash) · [gap](#gap)
+- **[Fades and transitions](#fades-and-transitions)**: [fade_in, fade_out, fade_in_from, fade_out_from](#fade_in-fade_out-fade_in_from-fade_out_from) · [xfade, xfade_in](#xfade-xfade_in) · [clutch, clutch_in](#clutch-clutch_in) · [interpolate, interpolate_in](#interpolate-interpolate_in) · [anticipate, anticipate_in](#anticipate-anticipate_in) · [jump, jump_in, jump_mod](#jump-jump_in-jump_mod) · [wait, wait_t](#wait-wait_t) · [mortal](#mortal) · [wash, wash_in](#wash-wash_in) · [histpan](#histpan)
 - **[Counters and stored values](#counters-and-stored-values)**: [count, count_to](#count-count_to) · [take](#take) · [set_state](#set_state) · [ctrl_in](#ctrl_in)
 - **[Whole pieces](#whole-pieces)**: [ur](#ur) · [seq_p, seq_p_loop](#seq_p-seq_p_loop)
 - **[Controls](#controls)**: [Sound and pitch](#sound-and-pitch) · [Level and length](#level-and-length) · [Playing samples](#playing-samples) · [Filters](#filters) · [Modulation](#modulation) · [Distortion and lo-fi](#distortion-and-lo-fi) · [Spectral effects](#spectral-effects) · [Reverb, delay and speaker](#reverb-delay-and-speaker) · [Routing and timing](#routing-and-timing) · [MIDI](#midi) · [ctrl](#ctrl) · [Synths](#synths)
@@ -135,6 +135,14 @@ Plays one cycle of a pattern right away.
 once << s("trump")
 ```
 
+### asap
+
+Another name for `once`.
+
+```python
+asap << s("trump")
+```
+
 ### hush, panic
 
 `hush()` stops everything. `panic()` also cuts off the sounds that are still ringing.
@@ -192,6 +200,14 @@ d1 << n("<0 1 2 3>").s("arpy").qtrigger()
 d1 << n("<0 1 2 3>").s("arpy").mtrigger(4)
 
 d1 << s("bd sn").trigger_with(lambda t: round(t * 4) / 4)
+```
+
+### rtrigger, ftrigger
+
+Like `qtrigger`, but `rtrigger()` starts at the nearest cycle and `ftrigger()` at the beginning of the current one. The start may then already be over, so that you come in a little later in the pattern.
+
+```python
+d1 << n("<0 1 2 3>").s("arpy").rtrigger()
 ```
 
 ### superdirt
@@ -317,6 +333,14 @@ d1 << s(steps({"cp": "x  x x", "bd": "xxxx"}))
 d1 << s(permstep(8, ["bd", "sn"], "<0 0.5 1>"))
 ```
 
+### fit
+
+`fit(n, values, pattern)` picks values from a list by their number, and moves on by `n` in the list each cycle. The first is number 0.
+
+```python
+d1 << s(fit(3, ["bd", "sn", "arpy", "arpy:1", "casio"], "0 [~ 1] 2 1"))
+```
+
 ### lindenmayer
 
 `lindenmayer(n, rules, start)` rewrites a text `n` times with rules such as `a:b,b:ab`. Together with `step` it makes rhythms.
@@ -409,6 +433,14 @@ Plays each cycle backwards.
 d1 << n("0 .. 7").s("arpy").rev()
 ```
 
+### revv
+
+Plays the whole pattern backwards. The order of the cycles is reversed as well, while `rev` turns around each cycle on its own.
+
+```python
+d1 << n("<[0 1] [2 3] [4 5] [6 7]>").s("arpy").revv()
+```
+
 ### fast_gap
 
 `fast_gap(n)` speeds up each cycle without repeating it, so the rest of the cycle is silent.
@@ -433,6 +465,14 @@ d1 << s("bd*2 hh*3 [sn bd]*2 drum").zoom(1/4, 3/4)
 
 ```python
 d1 << s("bd*2 sn").within(0, 1/2, fast(2))
+```
+
+### play_for
+
+`play_for(start, stop)` plays only from one cycle to another, and is silent before and after. With `qtrigger`, the cycles are counted from when you play it.
+
+```python
+d1 << s("bd*2 sn").play_for(0, 4).qtrigger()
 ```
 
 ### inside, outside
@@ -495,6 +535,14 @@ d1 << s("[feel feel:3, hc:3 hc:2 hc:4 ho:1]").brak()
 d1 << note("<c'maj e'min>").s("superpiano").rolled()
 
 d1 << note("<c'maj e'min>").s("superpiano").rolled_by("<0.5 -0.25>")
+```
+
+### rolled_with
+
+The same as `rolled_by`.
+
+```python
+d1 << note("<c'maj e'min>").s("superpiano").rolled_with(1/8)
 ```
 
 ### segment
@@ -591,12 +639,48 @@ d1 << n("<0 1 2 3>*2").s("arpy").time_loop(2)
 d1 << n(irand(8).segment(8)).s("arpy").ribbon(10, 1)
 ```
 
+### reset, restart
+
+Start a pattern again at every `t` of a rhythm. It is silent at `f`. `reset` starts again with the current cycle, and `restart` with the first cycle of the pattern.
+
+```python
+d1 << n("0 .. 7").s("arpy").reset("t(3,8)")
+
+d1 << n("<0 1 2 3> 4 5 6").s("arpy").restart("t f t*2")
+```
+
+### reset_to, restart_to
+
+Like `reset` and `restart`, but numbers say where to start: 0.25 is a quarter into the cycle. With `restart_to`, 2 is the start of cycle 2.
+
+```python
+d1 << n("0 .. 7").s("arpy").reset_to("0 0.25 <0.5 0.75>")
+
+d1 << n("<0 1 2 3> 4 5 6").s("arpy").restart_to("0 <1 2>")
+```
+
 ### chunk, chunk_back
 
 `chunk(n, f)` divides the pattern into `n` parts and applies a transform to one of them each cycle. `chunk_back(n, f)` begins with the last part.
 
 ```python
 d1 << s("bd sn hh cp").chunk(4, hurry(2))
+```
+
+### into
+
+`into(pieces, f)` cuts the pattern into pieces with a rhythm of `t` and `f`. It loops each piece with `t` on its own and applies a transform to it. With `hurry(2)`, for example, a piece is heard twice instead of the next one coming early.
+
+```python
+d1 << s("bd sn hh cp").into("t f", hurry(2))
+```
+
+### chunk_into
+
+Like `chunk`, but the transform is applied to the part on its own, as with `into`.
+
+```python
+d1 << s("bd sn hh cp").chunk_into(4, hurry(2))
 ```
 
 ### bite
@@ -711,6 +795,22 @@ d1 << n("0 .. 7").s("arpy").jux(rev)
 d1 << n("0 .. 7").s("arpy").jux_by(0.5, rev)
 ```
 
+### jux4
+
+Like `jux`, for a SuperDirt with 4 speakers. The original plays at `pan` 5/8 and the changed copy at 1/8.
+
+```python
+d1 << n("0 .. 7").s("arpy").jux4(rev)
+```
+
+### juxcut
+
+Like `jux`, but each side has a cut group of its own. Each sound then stops the one before it on the same side, so that long samples do not pile up.
+
+```python
+d1 << s("bev*2").juxcut(hurry(2))
+```
+
 ### spin
 
 `spin(n)` layers `n` copies, each shifted in time and panned to another place.
@@ -727,6 +827,22 @@ d1 << s("drum*3 drum:3*2").spin(4)
 d1 << weave(16, pan(sine), s("bd sn cp"), s("casio casio:1"))
 
 d1 << weave_with(3, s("bd*4"), fast(2), chop(4))
+```
+
+### stackwith
+
+`stackwith(base, a, b, ...)` applies one control pattern to several patterns, each of them shifted a little further. Unlike `weave`, it does not slow it down.
+
+```python
+d1 << stackwith(pan(sine), s("bd*4"), s("hh*8"), s("cp(3,8)"))
+```
+
+### interlace
+
+`interlace(first, second)` plays two patterns at the same time and distorts them in turn with `shape`, over 16 cycles.
+
+```python
+d1 << interlace(s("bd*4"), s("hh*3"))
 ```
 
 ### tabby
@@ -807,6 +923,14 @@ Like `fix`, with the lowest and highest value for each control.
 d1 << n("0 .. 7").s("drum").fix_range(crush(4), {"n": (3, 5)})
 ```
 
+### unfix_range
+
+Applies a transform to all the events that `fix_range` would leave alone.
+
+```python
+d1 << n("0 .. 7").s("drum").unfix_range(crush(4), {"n": (3, 5)})
+```
+
 ### contrast, contrast_by
 
 `contrast(f, g, test)` applies `f` to the events with certain values and `g` to the others. `contrast_by(compare, f, g, test)` compares them with a function.
@@ -815,6 +939,14 @@ d1 << n("0 .. 7").s("drum").fix_range(crush(4), {"n": (3, 5)})
 d1 << n("0 1 2 3").s("drum").contrast(crush(4), speed(2), n("1"))
 
 d1 << n("0 1 2 3").s("drum").contrast_by(lambda test, value: value >= test, crush(4), speed(2), n("2"))
+```
+
+### contrast_range
+
+Like `contrast`, with the lowest and highest value for each control. Give a word twice, as in `{"s": ("bd", "bd")}`.
+
+```python
+d1 << n("0 .. 7").s("drum").contrast_range(crush(4), speed(2), {"n": (3, 5)})
 ```
 
 ### squeeze
@@ -903,6 +1035,14 @@ A Euclidean rhythm made out of another one. `distrib(5, 9, 16)` plays 5 of the 9
 d1 << s("hh").distrib(5, 9, 16)
 ```
 
+### beat
+
+`beat(steps, n)` divides the cycle into `n` steps and plays the pattern at some of them, counted from 0.
+
+```python
+d1 << stack(s("bd").beat("0,7,10", 16), s("sn").beat("4,12", 16))
+```
+
 ### sew, stitch
 
 Switch between two patterns with a rhythm: the first plays while it is on, and the second while it is off. In `sew` the patterns keep their own rhythm, and in `stitch` they take that of the switch.
@@ -963,6 +1103,22 @@ d1 << n(irand(8).segment(8)).s("arpy")
 d1 << n(randrun(8)).s("arpy")
 ```
 
+### rand_struct
+
+`rand_struct(n)` divides each cycle into `n` steps of random length. Their values are the numbers from 0 to `n` - 1.
+
+```python
+d1 << n(rand_struct(5)).s("arpy")
+```
+
+### normal
+
+Random numbers that change all the time, like `rand`, but with more in the middle than at the ends. As in Tidal 1.10, they never go above 0.5, and about half of them are exactly 0.5.
+
+```python
+d1 << s("hh*16").gain(normal.range(0.8, 1.4))
+```
+
 ### perlin, perlin_with, perlin2, perlin2_with
 
 Smooth noise from 0 to 1, for slow random movements. `perlin` changes with the time. The others let patterns say where in the noise to look: `perlin_with(x)`, `perlin2(y)` with the time as the first dimension, and `perlin2_with(x, y)`.
@@ -1003,6 +1159,14 @@ d1 << s(wchoose_by(rand.segment(8), ("bd", 3), ("sn", 1)))
 d1 << s("hh*16").degrade_by(0.3)
 ```
 
+### degrade_over_by
+
+`degrade_over_by(n, amount)` is like `degrade_by`, but drops the same events for `n` cycles, so that a random rhythm repeats before it changes. If the amount is a pattern, it becomes `n` times slower too.
+
+```python
+d1 << s("hh*16").degrade_over_by(4, 0.5)
+```
+
 ### sometimes_by, always, almost_always, often, sometimes, rarely, almost_never, never
 
 Apply a transform to a random selection of events. `sometimes_by(amount, f)` sets the share. The others stand for 100%, 90%, 75%, 50%, 25%, 10% and 0%.
@@ -1039,6 +1203,14 @@ Waves from 0 to 1, one per cycle. `saw` rises, `isaw` falls, and `tri` goes up a
 
 ```python
 d1 << s("hh*16").pan(sine.slow(2))
+```
+
+### env_l, env_lr, env_eq, env_eq_r
+
+Curves that change only once, during cycle 0, and stay as they are after that. `env_l` rises from 0 to 1 in a straight line and `env_lr` falls from 1 to 0. `env_eq` falls and `env_eq_r` rises in a curve that suits crossfades. Use `slow` to make them longer, and `qtrigger` to start them when you play the pattern.
+
+```python
+d1 << s("hh*8").gain(env_l.slow(4)).qtrigger()
 ```
 
 ### range, rangex
@@ -1096,6 +1268,16 @@ d1 << note(my_scale("techno", "0 .. 7")).s("superpiano")
 d1 << note(to_scale([0, 2, 7], "0 1 2 3")).s("superpiano")
 ```
 
+### scale_with, raise_degree, lower_degree
+
+`scale_with(name, f, steps)` is like `scale`, but changes the notes of the scale first. `raise_degree(n)` and `lower_degree(n)` move one of them by a semitone, counted from 0. A function that is given the list of notes and returns another works as well.
+
+```python
+d1 << note(scale_with("major", raise_degree(3), "0 .. 7")).s("superpiano")
+
+d1 << note(scale_with("major", lambda notes: notes[:4], "0 .. 7")).s("superpiano")
+```
+
 ### arp
 
 `arp(mode)` plays the notes of a chord one after another. The modes are `up`, `down`, `updown`, `downup`, `up&down`, `down&up`, `converge`, `diverge`, `disconverge`, `pinkyup`, `pinkyupdown`, `thumbup` and `thumbupdown`.
@@ -1110,6 +1292,22 @@ Play the notes of a chord from first to last. Both names do the same.
 
 ```python
 d1 << note("<c'maj e'min7>").s("superpiano").arpeggiate()
+```
+
+### arp_with
+
+`arp_with(f)` is like `arp` with an order of your own. The function is given the list of notes of a chord and returns the notes to play.
+
+```python
+d1 << note("<c'maj e'min7>").s("superpiano").arp_with(lambda notes: notes[::-1] + notes)
+```
+
+### chromaticise_by
+
+`chromaticise_by(n)` turns each note into a run of semitones, `n` steps up or with a negative number down. Use it on numbers, before `n` or `note`.
+
+```python
+d1 << note(chromaticise_by("<1 3 -2>")("0 4 7")).s("superpiano")
 ```
 
 ### scale_list, scale_table, chord_list, chord_table
@@ -1175,12 +1373,30 @@ d1 << s("bev").splice(8, "0 [2 3] <5 6> 7")
 d1 << s("bev*8").randslice(32)
 ```
 
+### grain
+
+`grain(start, length)` plays a piece of each sample. 0 is the start of the sample and 1 its end. `grain("0.2:0.3")` takes the start and the end instead.
+
+```python
+d1 << s("bev*4").grain("0 0.2 0.4 0.6", 0.1)
+
+d1 << s("bev*4").grain("0:0.1 <0.2:0.3 0.5:0.8>")
+```
+
 ### chew
 
 Like `bite`, but changes the speed of the samples instead of the space between them.
 
 ```python
 d1 << n("0 .. 7").s("drum").chew(4, "0 1 [2 1]")
+```
+
+### splat
+
+`splat(n, other)` squeezes a cycle of another pattern into each event, cut into `n` parts as with `chop`.
+
+```python
+d1 << s("bd sn").splat(4, s("bev hh*2"))
 ```
 
 ### loop_at
@@ -1271,6 +1487,14 @@ jump_in(1, 2, aligned=True) << s("bd*4")
 wait(1, 2) << s("hh*8")
 
 wait_t(xfade_in(1, 8), 4) << s("bd*4")
+```
+
+### mortal
+
+`mortal(slot, cycles, release)` changes at once, but the new pattern plays only for some cycles. After that its events disappear one after another, until it is silent `release` cycles later.
+
+```python
+mortal(1, 4, 2) << s("arpy*8").n("0 .. 7")
 ```
 
 ### wash, wash_in

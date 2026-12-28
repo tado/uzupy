@@ -82,10 +82,12 @@ A dot at the start means that it is chained to a pattern, as in `s("bd sn").ply(
 | `d1 $ trigger $ s "bd sn"` | `d1 << s("bd sn").trigger()` |
 | `d1 $ qtrigger $ s "bd sn"` or `d1 $ qt $ s "bd sn"` | `d1 << s("bd sn").qtrigger()` or `d1 << s("bd sn").qt()` |
 | `d1 $ mtrigger 4 $ s "bd sn"` or `d1 $ mt 4 $ s "bd sn"` | `d1 << s("bd sn").mtrigger(4)` or `d1 << s("bd sn").mt(4)` |
+| `d1 $ rtrigger $ s "bd sn"` / `d1 $ ftrigger $ s "bd sn"` | `d1 << s("bd sn").rtrigger()` / `d1 << s("bd sn").ftrigger()` |
 | `d1 $ triggerWith ((/4) . fromIntegral . ceiling . (*4)) $ s "bd"` | `d1 << s("bd").trigger_with(lambda t: round(t * 4) / 4)` |
 | `d1 $ qtrigger $ filterWhen (>=0) $ s "bd sn"` | `d1 << s("bd sn").filter_when(lambda t: t >= 0).qtrigger()` |
 | `all $ hurry 2`, and `all id` to end it | `all(hurry(2))`, and `all(id)` to end it |
 | `once $ s "bd"` | `once << s("bd")` |
+| `asap $ s "bd"` | `asap << s("bd")` |
 | `mute 1` / `unmute 1` / `unmuteAll` | `d1.mute()` / `d1.unmute()` / `unmute_all()` |
 | `solo 1` / `unsolo 1` / `unsoloAll` | `d1.solo()` / `d1.unsolo()` / `unsolo_all()` |
 
@@ -105,6 +107,8 @@ A dot at the start means that it is chained to a pattern, as in `s("bd sn").ply(
 | `contrast (# crush 4) (# speed 2) (n "1") $ ...` | `.contrast(crush(4), speed(2), n(1))` |
 | `contrastBy (>=) (# crush 4) (# speed 2) (n "2") $ ...` | `.contrast_by(lambda test, value: test >= value, crush(4), speed(2), n(2))` |
 | `fixRange (# crush 4) (pure $ Map.singleton "n" (VN 3, VN 5)) $ ...` | `.fix_range(crush(4), {"n": (3, 5)})` |
+| `unfixRange (# crush 4) (pure $ Map.singleton "n" (VN 3, VN 5)) $ ...` | `.unfix_range(crush(4), {"n": (3, 5)})` |
+| `contrastRange (# crush 4) (# speed 2) (pure $ Map.singleton "n" (VN 3, VN 5)) $ ...` | `.contrast_range(crush(4), speed(2), {"n": (3, 5)})` |
 | `chooseBy "0 0.5" ["bd","sn"]` / `wchooseBy "0 0.5" [("bd",1),("sn",3)]` | `choose_by("0 0.5", "bd", "sn")` / `wchoose_by("0 0.5", ("bd", 1), ("sn", 3))` |
 | `select "<0 0.5 1>" [s "bd", s "sn", s "hh"]` | `select("<0 0.5 1>", s("bd"), s("sn"), s("hh"))` |
 | `selectF "<0 0.5>" [rev, hurry 2] $ ...` | `.select_f("<0 0.5>", rev, hurry(2))` |
@@ -119,6 +123,11 @@ A dot at the start means that it is chained to a pattern, as in `s("bd sn").ply(
 | `stitch "t f t t" (s "bd") (s "sn")` | `stitch("t f t t", s("bd"), s("sn"))` |
 | `euclid 3 8 $ ...` / `euclidInv 3 8 $ ...` | `.euclid(3, 8)` / `.euclid_inv(3, 8)` |
 | `euclidFull 3 8 (s "bd") (s "hh")` | `s("bd").euclid_full(3, 8, s("hh"))` |
+| `beat "0,7,10" 16 $ ...` | `.beat("0,7,10", 16)` |
+| `reset "1 0 1" $ ...` / `restart "1 0 1" $ ...` | `.reset("1 0 1")` / `.restart("1 0 1")` |
+| `resetTo "0 0.25" $ ...` / `restartTo "0 <1 2>" $ ...` | `.reset_to("0 0.25")` / `.restart_to("0 <1 2>")` |
+| `into "1 0" (hurry 2) $ ...` / `chunkInto 4 (hurry 2) $ ...` | `.into("1 0", hurry(2))` / `.chunk_into(4, hurry(2))` |
+| `s (fit 1 ["bd","sn","cp"] "0 1")` | `s(fit(1, ["bd", "sn", "cp"], "0 1"))` |
 
 ## Time
 
@@ -130,6 +139,7 @@ A dot at the start means that it is chained to a pattern, as in `s("bd sn").ply(
 | `compress (0.25, 0.75) $ ...` / `zoom (0.25, 0.75) $ ...` | `.compress(0.25, 0.75)` / `.zoom(0.25, 0.75)` |
 | `within (0, 0.5) (fast 2) $ ...` | `.within(0, 0.5, fast(2))` |
 | `stretch $ ...` | `.stretch()` |
+| `playFor 0 4 $ ...` / `revv $ ...` | `.play_for(0, 4)` / `.revv()` |
 | `0.25 <~ (s "bd sn")` or `rotL 0.25 $ s "bd sn"` | `s("bd sn").early(0.25)` |
 | `0.25 ~> (s "bd sn")` or `rotR 0.25 $ s "bd sn"` | `s("bd sn").late(0.25)` |
 | `off "e" (# crush 4) $ ...` / `off (3/16) id $ ...` | `.off("e", crush(4))` / `.off(3/16, id)` |
@@ -138,8 +148,12 @@ A dot at the start means that it is chained to a pattern, as in `s("bd sn").ply(
 | `weave 16 (pan sine) [s "bd sn", s "casio*2"]` | `weave(16, pan(sine), s("bd sn"), s("casio*2"))` |
 | `weaveWith 3 (s "bd*4") [fast 2, chop 4]` | `weave_with(3, s("bd*4"), fast(2), chop(4))` |
 | `tabby 8 (s "bd*8") (s "hh*8")` | `tabby(8, s("bd*8"), s("hh*8"))` |
+| `stackwith (pan sine) [s "bd*4", s "hh*8"]` | `stackwith(pan(sine), s("bd*4"), s("hh*8"))` |
+| `interlace (s "bd*4") (s "hh*3")` | `interlace(s("bd*4"), s("hh*3"))` |
 | `rolled $ n "[0,4,7]"` / `rolledBy "<1 -0.25>" $ n "[0,4,7]"` | `n("[0,4,7]").rolled()` / `n("[0,4,7]").rolled_by("<1 -0.25>")` |
+| `rolledWith (1/8) $ n "[0,4,7]"` | `n("[0,4,7]").rolled_with(1/8)` |
 | `jux rev $ ...` / `juxBy 0.25 rev $ ...` | `.jux(rev)` / `.jux_by(0.25, rev)` |
+| `jux4 rev $ ...` / `juxcut rev $ ...` | `.jux4(rev)` / `.juxcut(rev)` |
 | `swingBy (1/3) 4 $ ...` / `swing 4 $ ...` | `.swing_by(1/3, 4)` / `.swing(4)` |
 | `ghost $ ...` / `ghost' 0.0625 $ ...` | `.ghost()` / `.ghost_by(0.0625)` |
 | `ghostWith (1/16) (\|* gain 0.8) $ ...` | `.ghost_with(1/16, mul(gain(0.8)))` |
@@ -159,9 +173,13 @@ A dot at the start means that it is chained to a pattern, as in `s("bd sn").ply(
 | `scaleList` / `scaleTable` | `scale_list` / `scale_table` |
 | `getScale (scaleTable ++ [("techno", [0,2,3,5])]) "techno" "0 .. 7"` | `get_scale({"techno": [0, 2, 3, 5]})("techno", "0 .. 7")` |
 | `toScale [0,2,7] "0 1 2 3"` | `to_scale([0, 2, 7], "0 1 2 3")` |
+| `n (scaleWith "major" (raiseDegree 3) "0 .. 7")` | `n(scale_with("major", raise_degree(3), "0 .. 7"))` |
+| `n (scaleWith "major" (lowerDegree 2) "0 .. 7")` | `n(scale_with("major", lower_degree(2), "0 .. 7"))` |
 | `chordList` / `chordTable` | `chord_list` / `chord_table` |
 | `arp "<up down>" $ n "c'maj e'min"` | `n("c'maj e'min").arp("<up down>")` |
 | `arpeggiate $ n "c'maj"` or `arpg $ n "c'maj"` | `n("c'maj").arpeggiate()` or `n("c'maj").arpg()` |
+| `arpWith reverse $ n "c'maj e'min"` | `n("c'maj e'min").arp_with(lambda notes: notes[::-1])` |
+| `n (chromaticiseBy "1 -2" "0 4")` | `n(chromaticise_by("1 -2")("0 4"))` |
 | `# metatune 1` | `.metatune(1)` |
 
 ## Samplers and sampling
@@ -173,20 +191,25 @@ A dot at the start means that it is chained to a pattern, as in `s("bd sn").ply(
 | `chop 4 $ ...` / `striate 4 $ ...` / `striateBy 32 (1/16) $ ...` | `.chop(4)` / `.striate(4)` / `.striate_by(32, 1/16)` |
 | `slice 8 "0 2" $ ...` / `splice 8 "0 2" $ ...` | `.slice(8, "0 2")` / `.splice(8, "0 2")` |
 | `randslice 32 $ ...` | `.randslice(32)` |
+| `# grain 0.2 0.3` / `# grain' "0.2:0.3"` | `.grain(0.2, 0.3)` / `.grain("0.2:0.3")` |
 | `chew 4 "0 1 [2 1]" $ ...` | `.chew(4, "0 1 [2 1]")` |
+| `splat 4 (s "hh*2") $ ...` | `.splat(4, s("hh*2"))` |
 | `loopAt 2 $ chop 4 $ s "breaks125"` | `s("breaks125").chop(4).loop_at(2)` |
 | `smash 3 [2, 3, 4] $ ...` / `smash' 3 [2, 3, 4] $ ...` | `.smash(3, 2, 3, 4)` / `.smash(3, 2, 3, 4, chop=True)` |
 | `segment 4 saw` or `discretise 4 saw` | `saw.segment(4)` |
 | `sig fromRational` | `signal(float)` |
+| `envL` / `envLR` / `envEq` / `envEqR` | `env_l` / `env_lr` / `env_eq` / `env_eq_r` |
 
 ## Randomness
 
 | Tidal | uzupy |
 |---|---|
 | `rand` / `irand 8` / `randrun 8` | `rand` / `irand(8)` / `randrun(8)` |
+| `normal` / `randStruct 8` | `normal` / `rand_struct(8)` |
 | `perlin` / `perlinWith (saw * 4)` | `perlin` / `perlin_with(saw * 4)` |
 | `perlin2 (sine * 4)` / `perlin2With (cosine * 2) (sine * 2)` | `perlin2(sine * 4)` / `perlin2_with(cosine * 2, sine * 2)` |
 | `sometimesBy 0.3 (# speed 2) $ ...` | `.sometimes_by(0.3, speed(2))` |
+| `degradeOverBy 4 0.5 $ ...` | `.degrade_over_by(4, 0.5)` |
 | `always` `almostAlways` `often` `sometimes` `rarely` `almostNever` `never` | `always` `almost_always` `often` `sometimes` `rarely` `almost_never` `never` |
 | `someCycles (# speed 2) $ ...` / `someCyclesBy 0.3 (# speed 2) $ ...` | `.some_cycles(speed(2))` / `.some_cycles_by(0.3, speed(2))` |
 | `segment 8 $ choose [0,2,7]` / `cycleChoose [0,2,7]` | `choose(0, 2, 7).segment(8)` / `cycle_choose(0, 2, 7)` |
@@ -261,6 +284,7 @@ The setup is the same as for Tidal, as described in [MIDI](midi.md).
 | `jump 1 $ s "hh*8"` / `jumpIn 1 2 $ s "hh*8"` | `jump(1) << s("hh*8")` / `jump_in(1, 2) << s("hh*8")` |
 | `jumpIn' 1 2 $ s "hh*8"` / `jumpMod 1 4 $ s "hh*8"` | `jump_in(1, 2, aligned=True) << s("hh*8")` / `jump_mod(1, 4) << s("hh*8")` |
 | `wait 1 2 $ s "hh*8"` / `t1 (waitT (xfadeIn 8) 4) $ s "hh*8"` | `wait(1, 2) << s("hh*8")` / `wait_t(xfade_in(1, 8), 4) << s("hh*8")` |
+| `mortal 1 4 2 $ s "hh*8"` | `mortal(1, 4, 2) << s("hh*8")` |
 | `t1 (wash (fast 2) (# coarse 4) 1 2 3) $ s "hh*8"` | `wash(1, fast(2), coarse(4), 1, 2, 3) << s("hh*8")` |
 | `fadeOut 4 $ ...` / `fadeOutFrom 8 4 $ ...` | `.fade_out(4)` / `.fade_out_from(8, 4)` |
 | `fadeIn 4 $ ...` / `fadeInFrom 8 4 $ ...` | `.fade_in(4)` / `.fade_in_from(8, 4)` |
@@ -276,43 +300,34 @@ The results are compared with those of the real Tidal in `tests/golden`. These f
 - `zoom` also works past the end of the cycle, as in `.zoom(0.75, 1.25)`. In Tidal some of those events come at the wrong time.
 - `chew` keeps the rest of an event that is cut in two, as `bite` does. In Tidal it is silent.
 - `rolled` strums all notes with the same time, also those in `n("0 1, 4 5")`. Tidal leaves these as they are.
+- `arp` and `rolled` only take notes for a chord that sound together. If the value of a control changes during a note, Tidal can take the two values for two notes of a chord.
 - `ur` and `inhabit` report a name that does not exist. In Tidal it is silent.
 - `d1.solo()` reports an error if `d1` has not played anything yet. Tidal ignores it without a message.
 - With [Ableton Link](link.md), `reset_cycles()` and `set_cycle()` play the end of the cycle before until the new one starts with the next bar. In Tidal it is silent until then.
 
 ## Not included
 
-Almost all functions in Tidal's reference are in uzupy. Tidal has more functions that its reference does not describe, and many of these are missing.
+Almost all functions in Tidal's reference are in uzupy. Tidal has more functions that its reference does not describe, and some of these are missing.
 
 Some can be written in another way:
 
 | Tidal | uzupy |
 |---|---|
-| `s "bev" # grain 0.2 0.3` | `s("bev").begin(0.2).end(0.5)` |
-| `s "bev" # grain' "0.2:0.3"` | `s("bev").begin(0.2).end(0.3)` |
 | `every 2 silent $ ...` | `.every(2, const(silence))` |
 | `sine2` / `saw2` | `sine.range(-1, 1)` / `saw.range(-1, 1)` |
-| `envL` / `envLR` | `signal(lambda t: min(t, 1))` / `signal(lambda t: 1 - min(t, 1))` |
 | `brand` / `brandBy 0.8` | `rand.fmap(lambda x: x < 0.5)` / `rand.fmap(lambda x: x < 0.8)` |
 | `"1 2 3" \|** 2` | `mini("1 2 3").combine(2, pow)` |
 | `euclidOff 3 8 2 $ ...` | `.euclid(3, 8, 2)` |
 | `n (offadd 0.25 10 "0 1")` | `n("0 1").off(0.25, add(n(10), how="both"))` |
 | `repeatCycles 2 $ s "<bd sn>"` | `cat(s("<bd sn>"), s("<bd sn>"))` |
 | `zoompat 0 "<0.5 0.25>" $ ...` | `.zoom(0, "<0.5 0.25>")` |
-| `interlace (s "bd*2") (s "hh*3")` | `weave(16, shape(sine * 0.9), s("bd*2"), s("hh*3"))` |
 | `louder $ ...` / `higher $ ...` / `faster $ ...` | `.mul(gain(1.2))` / `.mul(speed(1.5))` / `.hurry(2)` |
-| `rtrigger $ ...` / `ftrigger $ ...` | `.trigger_with(round)` / `.trigger_with(lambda t: t // 1)` |
 
 These are the main ones that have no counterpart yet:
 
-- **Steps**: `stepcat` `stepalt` `steptake` `stepdrop` `stepzip` `expand` `contract` `extend` `pace`
-- **Rhythm and structure**: `reset` `restart` `resetTo` `restartTo` `into` `chunkInto` `beat` `fit` `randStruct` `revv`
-- **Scales and chords**: `scaleWith` `raiseDegree` `lowerDegree` `chromaticiseBy` `arpWith` `rolledWith`
-- **Conditions and randomness**: `contrastRange` `unfixRange` `degradeOverBy` `normal`
-- **Layers**: `jux4` `juxcut` `stackwith` `splat`
-- **Signals**: `envEq` `envEqR`
-- **Playing**: `nudgeAll` `mortal` `playFor`
+- **Steps**: `stepcat` `stepalt` `steptake` `stepdrop` `stepzip` `expand` `contract` `extend` `pace`. In Tidal every pattern knows how many steps it has, and in uzupy it does not
+- **Playing**: `nudgeAll`. Use `all(add(nudge(0.1)))` to play everything a tenth of a second later
 
-Old and second names are left out. Use `fast` for `density`, `fast_gap` for `densityGap`, `cat` for `slowcat`, `append` for `slowAppend`, `spread` for `slowspread`, `spread_choose` for `spreadr` and `once` for `asap`.
+Old and second names are left out. Use `fast` for `density`, `fast_gap` for `densityGap`, `cat` for `slowcat`, `append` for `slowAppend`, `spread` for `slowspread` and `spread_choose` for `spreadr`.
 
 Some controls have no function of their own, such as `panwidth` and `expression`. Send them with `ctrl`, as in `.ctrl(panwidth=2)`.

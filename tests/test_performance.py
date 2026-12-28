@@ -5,8 +5,8 @@ from math import floor
 
 import uzupy
 from uzupy import (
-    Pattern, all, append, ctrl, d1, fast, getnow, inv, mini, mtrigger, n, note, qtrigger, reset_cycles, rev, s, set_cycle, silence,
-    speed, trigger, trigger_with, xfade_in,
+    Pattern, add, all, append, asap, ctrl, d1, env_l, fast, ftrigger, getnow, inv, mini, mtrigger, n, note, nudge,
+    qtrigger, reset_cycles, rev, rtrigger, s, set_cycle, silence, speed, trigger, trigger_with, xfade_in,
 )
 from uzupy import engine as engine_module
 from uzupy.engine import TICK, Clock, Engine
@@ -62,6 +62,27 @@ class TriggerTest(PlayingTest):
 
     def test_own_time(self):
         self.assertEqual(self.first(trigger_with(lambda t: floor(t) + 1.5), 2.3), 3.5)
+
+    def test_starts_at_the_nearest_cycle(self):
+        self.assertEqual(self.first(rtrigger, 2.6), 3)
+
+    def test_joins_a_cycle_that_has_begun(self):
+        self.run_for(2.3)
+        d1 << n("0 .. 3").s("arpy").ftrigger()
+        self.run_for(1)
+        self.assertEqual(self.played("n")[:3], [(2.5, 2), (2.75, 3), (3, 0)])
+
+    def test_plays_for_some_cycles_from_the_start(self):
+        self.run_for(2.3)
+        d1 << n("<0 1 2 3>").s("arpy").play_for(0, 2).qtrigger()
+        self.run_for(5)
+        self.assertEqual(self.played("n"), [(3, 0), (4, 1)])
+
+    def test_rises_from_the_start(self):
+        self.run_for(2.3)
+        d1 << s("hh").gain(env_l.slow(4)).qtrigger()
+        self.run_for(7)
+        self.assertEqual(self.played("gain"), [(3, 0), (4, 0.25), (5, 0.5), (6, 0.75), (7, 1), (8, 1), (9, 1)])
 
     def test_each_pattern_keeps_its_own_start(self):
         self.run_for(1.5)
@@ -132,6 +153,12 @@ class AllTest(PlayingTest):
         all(id)
         self.run_for(1)
         self.assertNotIn("speed", self.out.events[-1][1])
+
+    def test_moves_everything_in_time(self):
+        d1 << s("bd*2").nudge("0 0.02")
+        all(add(nudge(0.1)))
+        self.run_for(1)
+        self.assertEqual(self.played(), [(0.1, "bd"), (0.62, "bd")])
 
     def test_a_mistake_changes_nothing(self):
         d1 << s("bd")
@@ -227,12 +254,18 @@ class HelpTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no pattern called c"):
             uzupy.inhabit({"a": s("bd")}, "a c")(0, 1)
 
+    def test_a_piece_of_a_sample(self):
+        for wrong in ("0.2:zz", "0.2:", "0.2:0.3:0.4"):
+            with self.assertRaisesRegex(ValueError, r"write grain\(0.2, 0.3\)"):
+                s("bev").grain(wrong)(0, 1)
+
     def test_lists_or_single_values(self):
         for one, two in (
             (lambda p: p.spread(fast, 1, 2), lambda p: p.spread(fast, [1, 2])),
             (lambda p: p.spreadf(rev, fast(2)), lambda p: p.spreadf([rev, fast(2)])),
             (lambda p: p.space_out(2, 1), lambda p: p.space_out([2, 1])),
             (lambda p: p.select_f(0.6, rev, fast(2)), lambda p: p.select_f(0.6, [rev, fast(2)])),
+            (lambda p: uzupy.stackwith(n("0 1"), p, p.rev()), lambda p: uzupy.stackwith(n("0 1"), [p, p.rev()])),
         ):
             self.assertEqual(str(one(s("bd sn"))(0, 4)), str(two(s("bd sn"))(0, 4)))
 
@@ -246,6 +279,7 @@ class HelpTest(unittest.TestCase):
         self.assertEqual([h.value for h in inv("t f")(0, 1)], [False, True])
         self.assertEqual([h.value for h in inv(mini("t f", bool))(0, 1)], [False, True])
         self.assertEqual([h.value for h in append(5)("1 2")(0, 2)], [1, 2, 5])
+        self.assertIs(asap, uzupy.once)
         for empty in (uzupy.randcat(), s("bd").space_out(), s("bd").linger(0), s("bd").press_by(1), s("bd").inside(0, rev)):
             self.assertEqual(empty(0, 2), silence(0, 2))
 

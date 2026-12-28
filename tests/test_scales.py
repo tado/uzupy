@@ -2,7 +2,7 @@
 
 import unittest
 
-from uzupy import MiniError, irand, n, scale, sine
+from uzupy import MiniError, irand, n, raise_degree, scale, scale_with, sine
 
 
 class ScaleTest(unittest.TestCase):
@@ -19,6 +19,16 @@ class ScaleTest(unittest.TestCase):
             self.notes("majr", "0 1")
         with self.assertRaisesRegex(ValueError, "no scale called zzz$"):
             self.notes("zzz", "0 1")
+
+    def test_changing_a_scale_leaves_the_scale_itself_alone(self):
+        def without_the_root(notes):
+            notes.pop(0)
+            return notes
+
+        self.assertEqual([h.value for h in scale_with("major", without_the_root, "0 1")(0, 1)], [2, 4])
+        self.assertEqual(self.notes("major", "0 1"), [0, 2])
+        with self.assertRaisesRegex(ValueError, "Did you mean major"):
+            scale_with("majr", raise_degree(3), "0 1")(0, 1)
 
     def test_steps_must_be_whole_numbers(self):
         for steps in ("0 0.5", sine.segment(3), n("0 1")):

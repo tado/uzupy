@@ -283,7 +283,7 @@ The [reference](docs/reference.md) describes every function with an example. In 
 
 If you run just a pattern, such as `s("bd*4").every(2, rev)`, the events of its first cycle appear under `uzupy` in the Output panel.
 
-Not included yet: 31-EDO, among others.
+Not included yet: functions that work with the steps of a pattern, such as `stepcat`, and some others. [Coming from Tidal](docs/coming-from-tidal.md#not-included) lists them, with other ways to write some of them.
 
 ## Structure
 

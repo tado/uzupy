@@ -142,7 +142,7 @@ A dot at the start means that it is chained to a pattern, as in `s("bd sn").ply(
 | `jux rev $ ...` / `juxBy 0.25 rev $ ...` | `.jux(rev)` / `.jux_by(0.25, rev)` |
 | `swingBy (1/3) 4 $ ...` / `swing 4 $ ...` | `.swing_by(1/3, 4)` / `.swing(4)` |
 | `ghost $ ...` / `ghost' 0.0625 $ ...` | `.ghost()` / `.ghost_by(0.0625)` |
-| `ghostWith (1/16) (\|*\| gain 0.8) $ ...` | `.ghost_with(1/16, mul(gain(0.8)))` |
+| `ghostWith (1/16) (\|* gain 0.8) $ ...` | `.ghost_with(1/16, mul(gain(0.8)))` |
 | `inside 2 rev $ ...` / `outside 4 rev $ ...` | `.inside(2, rev)` / `.outside(4, rev)` |
 | `echo 4 0.2 0.5 $ ...` / `echoWith 4 (1/8) (\|* speed 2) $ ...` | `.echo(4, 0.2, 0.5)` / `.echo_with(4, 1/8, mul(speed(2)))` |
 
@@ -280,4 +280,39 @@ The results are compared with those of the real Tidal in `tests/golden`. These f
 - `d1.solo()` reports an error if `d1` has not played anything yet. Tidal ignores it without a message.
 - With [Ableton Link](link.md), `reset_cycles()` and `set_cycle()` play the end of the cycle before until the new one starts with the next bar. In Tidal it is silent until then.
 
-Not included: Tidal's functions that are not in its reference.
+## Not included
+
+Almost all functions in Tidal's reference are in uzupy. Tidal has more functions that its reference does not describe, and many of these are missing.
+
+Some can be written in another way:
+
+| Tidal | uzupy |
+|---|---|
+| `s "bev" # grain 0.2 0.3` | `s("bev").begin(0.2).end(0.5)` |
+| `s "bev" # grain' "0.2:0.3"` | `s("bev").begin(0.2).end(0.3)` |
+| `every 2 silent $ ...` | `.every(2, const(silence))` |
+| `sine2` / `saw2` | `sine.range(-1, 1)` / `saw.range(-1, 1)` |
+| `envL` / `envLR` | `signal(lambda t: min(t, 1))` / `signal(lambda t: 1 - min(t, 1))` |
+| `brand` / `brandBy 0.8` | `rand.fmap(lambda x: x < 0.5)` / `rand.fmap(lambda x: x < 0.8)` |
+| `"1 2 3" \|** 2` | `mini("1 2 3").combine(2, pow)` |
+| `euclidOff 3 8 2 $ ...` | `.euclid(3, 8, 2)` |
+| `n (offadd 0.25 10 "0 1")` | `n("0 1").off(0.25, add(n(10), how="both"))` |
+| `repeatCycles 2 $ s "<bd sn>"` | `cat(s("<bd sn>"), s("<bd sn>"))` |
+| `zoompat 0 "<0.5 0.25>" $ ...` | `.zoom(0, "<0.5 0.25>")` |
+| `interlace (s "bd*2") (s "hh*3")` | `weave(16, shape(sine * 0.9), s("bd*2"), s("hh*3"))` |
+| `louder $ ...` / `higher $ ...` / `faster $ ...` | `.mul(gain(1.2))` / `.mul(speed(1.5))` / `.hurry(2)` |
+| `rtrigger $ ...` / `ftrigger $ ...` | `.trigger_with(round)` / `.trigger_with(lambda t: t // 1)` |
+
+These are the main ones that have no counterpart yet:
+
+- **Steps**: `stepcat` `stepalt` `steptake` `stepdrop` `stepzip` `expand` `contract` `extend` `pace`
+- **Rhythm and structure**: `reset` `restart` `resetTo` `restartTo` `into` `chunkInto` `beat` `fit` `randStruct` `revv`
+- **Scales and chords**: `scaleWith` `raiseDegree` `lowerDegree` `chromaticiseBy` `arpWith` `rolledWith`
+- **Conditions and randomness**: `contrastRange` `unfixRange` `degradeOverBy` `normal`
+- **Layers**: `jux4` `juxcut` `stackwith` `splat`
+- **Signals**: `envEq` `envEqR`
+- **Playing**: `nudgeAll` `mortal` `playFor`
+
+Old and second names are left out. Use `fast` for `density`, `fast_gap` for `densityGap`, `cat` for `slowcat`, `append` for `slowAppend`, `spread` for `slowspread`, `spread_choose` for `spreadr` and `once` for `asap`.
+
+Some controls have no function of their own, such as `panwidth` and `expression`. Send them with `ctrl`, as in `.ctrl(panwidth=2)`.

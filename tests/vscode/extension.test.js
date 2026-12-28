@@ -165,7 +165,7 @@ test('suggests functions, methods and controls where they fit', () => {
 test('describes a suggestion with examples and a link', () => {
   const text = describe(suggest('s("bd").').find((entry) => entry.name === 'jux'));
   assert.match(text, /^`jux\(f\)` plays the original on the left/);
-  assert.match(text, /```python\nd1 << .*\.jux\(rev\)\n```/);
+  assert.match(text, /```python\nd1 << \(\n  n\(.*\)\n  \.s\(.*\)\n  \.jux\(rev\)\n\)\n```/);
   assert.match(text, /\[Reference\]\(https:\/\/github\.com\/tado\/uzupy\/.*#jux-jux_by\)$/);
 });
 

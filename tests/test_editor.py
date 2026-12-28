@@ -70,10 +70,25 @@ class EditorTest(unittest.TestCase):
                 self.assertTrue(snippets)
                 for snippet in snippets:
                     ast.parse(re.sub(r"\$\{\d+:(\w+)\}|\$1", r"\1", snippet))
+                for line in "\n".join(entry["examples"]).split("\n"):
+                    self.assertLessEqual(len(line), suggestions.WIDTH + 10)
         # The same names as in the reference, where another test looks for everything that uzupy has.
         names = {entry["name"] for entry in entries}
         left_out = {*controls.BUSSES, *controls._SUPERFM, "MiniError", "Pattern", "query"}
         self.assertEqual({*uzupy.__all__, *(n for n in dir(uzupy.Pattern) if n[0] != "_")} - names, left_out)
+
+    def test_long_examples_are_broken_into_lines(self):
+        short = 'd1 << s("bd sn").jux(rev)'
+        self.assertEqual(suggestions.narrow(short), short)
+        self.assertEqual(
+            suggestions.narrow('d1 << s("supersaw*8").note("c3").lpf(sine.slow(4).range(300, 3000)).lpq(0.3)'),
+            'd1 << (\n  s("supersaw*8")\n  .note("c3")\n  .lpf(\n    sine.slow(4)\n    .range(300, 3000)\n  )\n'
+            '  .lpq(0.3)\n)',
+        )
+        self.assertEqual(
+            suggestions.narrow('d1 << stack(s("bd*4"), s("~ cp"), s("hh*8"))'),
+            'd1 << stack(\n  s("bd*4"),\n  s("~ cp"),\n  s("hh*8")\n)',
+        )
 
     def test_icon(self):
         """VS Code needs a square PNG of at least 128 pixels."""

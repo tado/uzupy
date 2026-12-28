@@ -6,6 +6,7 @@ The descriptions and examples come from docs/reference.md, and the arguments fro
 Left out are the busses and the numbered controls of superfm, which would hide the others.
 """
 
+import ast
 import inspect
 import json
 import re
@@ -19,6 +20,8 @@ ROOT = Path(__file__).parent.parent
 TARGET = ROOT / "src" / "uzupy" / "vscode" / "suggestions.json"
 DOCS = "https://github.com/tado/uzupy/blob/main/docs/"
 SLOTS = [f"d{i}" for i in range(1, 17)]
+WIDTH = 31  # VS Code does not wrap code in the description. This many characters fit with a font size of 17.
+INDENT = " " * 2
 
 
 def sections(reference):
@@ -59,6 +62,86 @@ def described(reference):
 def mentioning(names, examples):
     word = re.compile(rf"\b(?:{'|'.join(names)})\b")
     return [example for example in examples if word.search(example)][:3]
+
+
+def narrow(example):
+    """Breaks lines that are wider than the description, in the way the README writes longer patterns."""
+    lines = example.split("\n")
+    for statement in reversed(ast.parse(example).body):
+        own = slice(statement.lineno - 1, statement.end_lineno)
+        value = getattr(statement, "value", None)
+        if value is None or all(len(line) <= WIDTH for line in lines[own]):
+            continue
+        layout, start = Layout(example), lines[own][0][: value.col_offset]
+        if isinstance(value, ast.BinOp):  # d1 << ...
+            start = layout.fit(value.left, len(" << ("), "") + " << "
+            value = value.right
+        lines[own] = (start + layout.fit(value, len(start.split("\n")[-1]), "")).split("\n")
+    result = "\n".join(lines)
+    assert ast.dump(ast.parse(result)) == ast.dump(ast.parse(example)), example
+    return result
+
+
+class Layout:
+    """Writes an expression over several lines if it does not fit into one."""
+
+    def __init__(self, code):
+        self.code = code
+
+    def text(self, node):
+        return ast.get_source_segment(self.code, node)
+
+    def fit(self, node, column, indent, bracketed=False):
+        """The code for a node that begins at a column. Lines can only be broken freely inside brackets."""
+        flat = self.text(node)
+        if column + len(flat) <= WIDTH:
+            return flat
+        # Breaking the line before a single text, as in s("bd"), would gain nothing.
+        single = isinstance(node, ast.Call) and [type(value) for _, value in self.items(node)] == [ast.Constant]
+        if single or isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            if bracketed:
+                return self.chain(node, indent) if isinstance(node.func, ast.Attribute) else flat
+            inner = indent + INDENT
+            return f"(\n{inner}{self.fit(node, len(inner), inner, True)}\n{indent})"
+        if isinstance(node, ast.Call):
+            return self.text(node.func) + self.brackets("()", self.items(node), indent)
+        if isinstance(node, ast.Dict):
+            return self.brackets("{}", [(f"{self.text(k)}: ", v) for k, v in zip(node.keys, node.values)], indent)
+        if isinstance(node, (ast.Tuple, ast.List)):
+            return self.brackets("()" if isinstance(node, ast.Tuple) else "[]", [("", v) for v in node.elts], indent)
+        if isinstance(node, ast.Lambda) and bracketed:
+            start = flat[: node.body.col_offset - node.col_offset]
+            return start + self.fit(node.body, column + len(start), indent, True)
+        return flat
+
+    def chain(self, node, indent):
+        """One method per line, as in s("bd").fast(2). A name stays with its first method, as in sine.slow(2)."""
+        calls = []
+        while isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            calls.insert(0, node)
+            node = node.func.value
+        parts = [self.fit(node, len(indent), indent, True)]
+        for call in calls:
+            name = f".{call.func.attr}"
+            items = ", ".join(start + self.text(value) for start, value in self.items(call))
+            fits = len(indent) + len(name) + len(items) + 2 <= WIDTH
+            parts.append(name + (f"({items})" if fits else self.brackets("()", self.items(call), indent)))
+        if isinstance(node, ast.Name) and len(indent + parts[0] + parts[1]) <= WIDTH:
+            parts[:2] = [parts[0] + parts[1]]
+        return f"\n{indent}".join(parts)
+
+    def items(self, call):
+        return [("", a) for a in call.args] + [(f"{k.arg}=", k.value) for k in call.keywords]
+
+    def brackets(self, pair, items, indent):
+        """The items in one line of their own, or else each in a line of its own."""
+        inner = indent + INDENT
+        line = ", ".join(start + self.text(value) for start, value in items)
+        if len(inner + line) > WIDTH:
+            line = f",\n{inner}".join(
+                start + self.fit(value, len(inner + start), inner, True) for start, value in items
+            )
+        return f"{pair[0]}\n{inner}{line}\n{indent}{pair[1]}"
 
 
 def arguments(f, bound):
@@ -119,7 +202,11 @@ def generate():
     for name, kind, text, examples, heading in described(reference):
         anchor = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
         entry = {
-            "name": name, "kind": kind, **forms(name, heading), "text": links(text), "examples": examples,
+            "name": name,
+            "kind": kind,
+            **forms(name, heading),
+            "text": links(text),
+            "examples": [narrow(example) for example in examples],
             "link": f"{DOCS}reference.md#{anchor}",
         }
         lines.append(json.dumps(entry, ensure_ascii=False))

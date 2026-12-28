@@ -2,7 +2,7 @@
   "name": "uzupy",
   "displayName": "uzupy for VS Code",
   "description": "Live code music in Python with patterns like those of TidalCycles. Run blocks with Control+Enter",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "publisher": "tadokoro",
   "license": "GPL-3.0-or-later",
   "icon": "icon.png",

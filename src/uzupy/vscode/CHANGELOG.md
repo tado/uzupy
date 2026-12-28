@@ -2,7 +2,7 @@
 
 These are the changes to the extension. It has the same version number as uzupy, so a version that is missing here only changed [uzupy itself](https://github.com/tado/uzupy/commits/main/).
 
-## Unreleased
+## 0.6.2
 
 - The description says how to install uzupy itself with uv, separately from the extension.
 

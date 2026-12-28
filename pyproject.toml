@@ -1,6 +1,6 @@
 [project]
 name = "uzupy"
-version = "0.7.0"
+version = "0.8.0"
 description = "Uzu language for live coding algorithmic patterns in Python"
 readme = "README.md"
 requires-python = ">=3.12"

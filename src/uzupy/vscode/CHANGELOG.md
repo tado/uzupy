@@ -2,7 +2,7 @@
 
 These are the changes to the extension. It has the same version number as uzupy, so a version that is missing here only changed [uzupy itself](https://github.com/tado/uzupy/commits/main/).
 
-## Unreleased
+## 0.8.0
 
 - The suggestions include the new functions of uzupy, such as `reset`, `into`, `beat`, `scale_with` and `grain`.
 

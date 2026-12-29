@@ -3,6 +3,7 @@ const path = require('path');
 const vscode = require('vscode');
 const { findBlock, isUzupySource } = require('./blocks');
 const { findProject, findUv, projectScript, runUv, setupCommands, usesUzupy } = require('./environment');
+const { NAME, checkName, createProject } = require('./project');
 const { Session } = require('./session');
 const { describe, ownNames, suggest } = require('./suggestions');
 
@@ -28,6 +29,7 @@ function activate(context) {
   const command = (name, f) => vscode.commands.registerCommand(name, f);
   context.subscriptions.push(
     output, problems, status, running, failed, message,
+    command('uzupy.createProject', newProject),
     command('uzupy.evalBlock', evalBlock),
     command('uzupy.hush', hush),
     command('uzupy.restart', restart),
@@ -138,6 +140,75 @@ async function hush() {
   if (answer) restart();
 }
 
+// ── New projects ─────────────────────────────────
+
+/** Asks for a name and a place, creates the project there and offers to open it. */
+async function newProject() {
+  const { window, workspace } = vscode;
+  const title = 'New uzupy Project';
+  const askName = (options) => window.showInputBox({ title, prompt: 'Enter project name', ...options });
+  try {
+    const command = requireUv();
+    let name = await askName({ title: `${title} (1/2)`, value: NAME, validateInput: (text) => checkName(text) });
+    if (name === undefined) return;
+    // Projects are kept side by side, so inside a project the dialog starts one folder up.
+    const open = workspace.workspaceFolders?.[0]?.uri.fsPath;
+    const project = open && findProject(open);
+    const start = project ? path.dirname(project) : open;
+    const picked = await window.showOpenDialog({
+      title: `${title} (2/2)`,
+      canSelectFiles: false,
+      canSelectFolders: true,
+      openLabel: 'Select Parent Folder',
+      defaultUri: start && vscode.Uri.file(start),
+    });
+    if (!picked?.length) return;
+    const parent = picked[0].fsPath;
+    const taken = checkName(name, parent);
+    if (taken) {
+      // VS Code only shows what validateInput says about the first value after Enter, so the prompt says it too.
+      name = await askName({ prompt: taken, value: name, validateInput: (text) => checkName(text, parent) });
+      if (name === undefined) return;
+    }
+    const song = await window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: `uzupy: Creating ${name.trim()}`, cancellable: true },
+      async (progress, token) => {
+        const cancel = new AbortController();
+        token.onCancellationRequested(() => cancel.abort());
+        const onLog = (line) => {
+          output.appendLine(line);
+          if (line.trim()) progress.report({ message: line.trim() });
+        };
+        const run = (args) => {
+          output.appendLine(`${command} ${args.join(' ')}`);
+          return runUv(command, args, onLog, cancel.signal);
+        };
+        return createProject(parent, name, run).catch((e) => {
+          if (!cancel.signal.aborted) throw e;
+        });
+      },
+    );
+    if (song) await offerToOpen(song);
+  } catch (e) {
+    showStartError(e, 'Could not create the project');
+  }
+}
+
+async function offerToOpen(song) {
+  const file = vscode.Uri.file(song);
+  const folder = path.dirname(song);
+  if (vscode.workspace.getWorkspaceFolder(file)) return vscode.window.showTextDocument(file);
+  const here = 'Open Project';
+  const newWindow = 'Open in New Window';
+  const text = `uzupy: Created ${folder}. The extension runs there once you trust the folder.`;
+  const answer = await vscode.window.showInformationMessage(text, here, newWindow);
+  if (!answer) return;
+  // VS Code opens the song too, since this extension does not run in the folder before it is trusted. Versions
+  // before 1.102 only open the folder.
+  const options = { forceNewWindow: answer === newWindow, filesToOpen: [file] };
+  await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(folder), options);
+}
+
 // ── The process ──────────────────────────────────
 
 /** Returns the running session, or sets one up. Resolves to null if the setup was cancelled. */
@@ -206,7 +277,7 @@ function uv(title, args) {
   );
 }
 
-async function showStartError(error) {
+async function showStartError(error, what = 'Could not start uzupy') {
   if (error.missingUv) {
     const guide = 'How to Install uv';
     const answer = await vscode.window.showErrorMessage(
@@ -215,7 +286,7 @@ async function showStartError(error) {
     return;
   }
   const log = 'Show Log';
-  const answer = await vscode.window.showErrorMessage(`Could not start uzupy: ${error.message}`, log);
+  const answer = await vscode.window.showErrorMessage(`${what}: ${error.message}`, log);
   if (answer === log) output.show();
 }
 

@@ -2,6 +2,10 @@
 
 These are the changes to the extension. It has the same version number as uzupy, so a version that is missing here only changed [uzupy itself](https://github.com/tado/uzupy/commits/main/).
 
+## Unreleased
+
+- The new command "uzupy: Create New Project" creates a folder with uzupy and a first file. It asks for a name and a place, sets up the folder with uv and offers to open it.
+
 ## 0.8.0
 
 - The suggestions include the new functions of uzupy, such as `reset`, `into`, `beat`, `scale_with` and `grain`.

@@ -10,39 +10,25 @@ Live code music in Python. You write short patterns, run them one block at a tim
 
 ## Installation
 
-This extension runs your code. uzupy itself is installed separately with [uv](https://docs.astral.sh/uv/), inside the folder where you keep your songs.
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Git](https://git-scm.com/). The extension uses them to set up uzupy. You do not need to install Python yourself.
 
-1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Git](https://git-scm.com/). You do not need to install Python yourself.
+2. Install this extension.
 
-2. Create a folder for your songs. You can give it any name except `uzupy`.
-
-   ```bash
-   uv init --bare --python 3.12 my-uzu-songs
-   ```
-
-   ```bash
-   cd my-uzu-songs
-   ```
-
-3. Add uzupy to the folder.
-
-   ```bash
-   uv add git+https://github.com/tado/uzupy
-   ```
-
-4. Install this extension.
-
-5. Install [SuperCollider and SuperDirt](https://tidalcycles.org/docs/getting-started/tidal_start/), which make the sound.
-
-If you run a block in a folder without uzupy, the extension offers to set it up there with uv.
+3. Install [SuperCollider and SuperDirt](https://tidalcycles.org/docs/getting-started/tidal_start/), which make the sound.
 
 ## Your first pattern
 
 1. Start SuperDirt in SuperCollider by running `SuperDirt.start`.
 
-2. In VS Code, choose **File > Open Folder** and open `my-uzu-songs`. If VS Code asks whether you trust the authors, answer yes. The extension does not run otherwise.
+2. In VS Code, open the Command Palette with **Control+Shift+P** (**Command+Shift+P** on a Mac) and run **uzupy: Create New Project**.
 
-3. Create a file named `song.py` and type this into it.
+   - Type a name for the project, such as `my-uzu-songs`.
+   - Choose the folder in which to create it.
+   - Wait while uv sets up uzupy and Python in the new folder. The first time takes longer, since Python is downloaded if needed.
+
+3. Click **Open Project**. The file `song.py` opens, which contains these two patterns.
+
+   If VS Code asks whether you trust the authors, answer yes. If it shows a bar about Restricted Mode, click **Manage** and then **Trust**. The extension does not run otherwise.
 
    ```python
    from uzupy import *
@@ -62,10 +48,13 @@ If you run a block in a folder without uzupy, the extension offers to set it up 
 
 If you hear nothing, look at **uzupy** in the Output panel. It says whether SuperDirt was found.
 
+The project is a folder for your songs, and you can add as many Python files to it as you like. If you already have a folder, open it and run a block. The extension then offers to set up uzupy there. You can also do this [with uv in a terminal](https://github.com/tado/uzupy#installation).
+
 ## Keys and commands
 
 | Command | Key | What it does |
 |---|---|---|
+| uzupy: Create New Project | | Creates a folder with uzupy and a first file, `song.py` |
 | uzupy: Run Block | Control+Enter | Runs the block between blank lines, or the selected lines |
 | uzupy: Stop All Sound (hush) | Control+Alt+H (Control+Option+H on a Mac) | Stops all sound |
 | uzupy: Restart | | Ends uzupy, for example if you run something that never ends. The next block starts it again |

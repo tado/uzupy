@@ -26,7 +26,8 @@ function usesUzupy(project) {
 function setupCommands(folder, source = SOURCE) {
   // Without --python, uv may settle on an older Python that happens to be installed. The name is given because
   // uv would take it from the folder, which fails for names like "uzupy" or ones that are not in English.
-  const init = ['init', '--bare', '--python', '3.12', '--name', 'songs', folder];
+  // Without --no-workspace, uv would change the pyproject.toml of a project further up.
+  const init = ['init', '--bare', '--no-workspace', '--python', '3.12', '--name', 'songs', folder];
   const add = ['add', '--project', folder, source];
   return fs.existsSync(path.join(folder, 'pyproject.toml')) ? [add] : [init, add];
 }
@@ -48,11 +49,13 @@ function findUv(configured, env = process.env, home = os.homedir()) {
 
 /**
  * Runs uv and passes its output to onLog. When uv fails, it prints an error and then its causes, from general
- * to specific. The last of these is the reason.
+ * to specific. The last of these is the reason. An AbortSignal stops uv.
  */
-function runUv(uv, args, onLog) {
+function runUv(uv, args, onLog, signal) {
   return new Promise((resolve, reject) => {
+    signal?.throwIfAborted();
     const child = spawn(uv, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    signal?.addEventListener('abort', () => child.kill(), { once: true });
     let last = '';
     let reason = '';
     for (const stream of [child.stdout, child.stderr]) {

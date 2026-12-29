@@ -34,7 +34,9 @@ There are two parts to install: uzupy itself, with uv, and the extension for VS 
 
 [uv](https://docs.astral.sh/uv/) sets up uzupy inside one folder, where you keep your songs. Your other Python environments are not affected, and you do not need to install Python yourself.
 
-1. Install uv by following the [official documentation](https://docs.astral.sh/uv/getting-started/installation/).
+1. Install uv by following the [official documentation](https://docs.astral.sh/uv/getting-started/installation/), and [Git](https://git-scm.com/).
+
+   With [the extension for VS Code](#the-extension-for-vs-code), you can stop here. It does the other two steps for you.
 
 2. Create a folder for your songs. You can give it any name except `uzupy`. `--python 3.12` means Python 3.12 or newer, which uv downloads if needed.
 
@@ -46,7 +48,7 @@ There are two parts to install: uzupy itself, with uv, and the extension for VS 
    cd my-uzu-songs
    ```
 
-3. Add uzupy to the folder. This needs [Git](https://git-scm.com/).
+3. Add uzupy to the folder.
 
    ```bash
    uv add git+https://github.com/tado/uzupy
@@ -56,7 +58,9 @@ There are two parts to install: uzupy itself, with uv, and the extension for VS 
 
 Install [uzupy for VS Code](https://marketplace.visualstudio.com/items?itemName=tadokoro.uzupy) from the Marketplace: in VS Code, open the Extensions view, search for `uzupy` and click **Install**.
 
-You can also install it without the Marketplace, since uzupy contains a copy. Run this in the folder with your songs.
+If you do not have a folder with uzupy yet, open the Command Palette with **Control+Shift+P** (**Command+Shift+P** on a Mac) and run **uzupy: Create New Project**. Type a name such as `my-uzu-songs` and choose the folder in which to create it. uv then sets up uzupy there, and you can open the new project.
+
+You can also install the extension without the Marketplace, since uzupy contains a copy. Run this in the folder with your songs.
 
 ```bash
 uv run uzupy vscode
@@ -88,9 +92,9 @@ If you installed uzupy earlier with `uv tool install`, you can remove that copy 
 
 1. Start SuperDirt in SuperCollider by running `SuperDirt.start`. uzupy sends to port 57120, the default.
 
-2. In VS Code, choose **File > Open Folder** and open `my-uzu-songs`. If VS Code asks whether you trust the authors, answer yes. The extension does not run otherwise.
+2. In VS Code, choose **File > Open Folder** and open `my-uzu-songs`. If VS Code asks whether you trust the authors, answer yes. If it shows a bar about Restricted Mode, click **Manage** and then **Trust**. The extension does not run otherwise.
 
-3. In the Explorer on the left, click **New File** and name the file `song.py`. Any name that ends in `.py` will do.
+3. If you created the folder with the extension, open the file `song.py`, which contains the code below, and go on with step 5. Otherwise, click **New File** in the Explorer on the left and name the file `song.py`. Any name that ends in `.py` will do.
 
 4. Type this into the file.
 

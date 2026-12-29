@@ -39,6 +39,7 @@
     "icon.png",
     "extension.js",
     "environment.js",
+    "project.js",
     "session.js",
     "blocks.js",
     "suggestions.js",
@@ -56,6 +57,11 @@
   },
   "contributes": {
     "commands": [
+      {
+        "command": "uzupy.createProject",
+        "title": "Create New Project",
+        "category": "uzupy"
+      },
       {
         "command": "uzupy.evalBlock",
         "title": "Run Block",

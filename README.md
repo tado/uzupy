@@ -1,3 +1,5 @@
+![uzupy](docs/banner.png)
+
 # uzupy
 
 [![test](https://github.com/tado/uzupy/actions/workflows/test.yml/badge.svg)](https://github.com/tado/uzupy/actions/workflows/test.yml)

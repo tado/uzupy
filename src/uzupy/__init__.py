@@ -29,7 +29,7 @@ from .mini import MiniError, mini
 from .transforms import *  # noqa: F403
 from .transitions import *  # noqa: F403
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 
 __all__ = [
     *_controls.__all__,

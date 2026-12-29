@@ -28,15 +28,31 @@ This is an early, minimal version. See [what is included](#what-is-included) for
 
 ## Installation
 
-There are two parts to install: uzupy itself, with uv, and the extension for VS Code, from the Visual Studio Marketplace. To hear anything, you also need SuperDirt.
+uzupy is set up inside one folder, where you keep your songs. The extension for VS Code creates this folder for you, or you can do it [by hand with uv](#by-hand-with-uv). To hear anything, you also need [SuperDirt](#superdirt).
 
-### uzupy
+Your other Python environments are not affected, and you do not need to install Python yourself.
 
-[uv](https://docs.astral.sh/uv/) sets up uzupy inside one folder, where you keep your songs. Your other Python environments are not affected, and you do not need to install Python yourself.
+### With VS Code
+
+1. Install uv by following the [official documentation](https://docs.astral.sh/uv/getting-started/installation/), and [Git](https://git-scm.com/). The extension uses both, but you do not have to run them yourself.
+
+2. Install [uzupy for VS Code](https://marketplace.visualstudio.com/items?itemName=tadokoro.uzupy) from the Marketplace: in VS Code, open the Extensions view, search for `uzupy` and click **Install**.
+
+3. Open the Command Palette with **Control+Shift+P** (**Command+Shift+P** on a Mac) and run **uzupy: Create New Project**.
+
+   - Type a name for the project, such as `my-uzu-songs`.
+   - Choose the folder in which to create it.
+   - Wait while uv sets up uzupy and Python in the new folder. The first time takes longer, since Python is downloaded if needed.
+
+4. Click **Open Project**. The file `song.py` opens, with two patterns to start with.
+
+   If VS Code shows a bar about Restricted Mode, click **Manage** and then **Trust**. If it asks whether you trust the authors, answer yes. The extension does not run otherwise.
+
+### By hand with uv
+
+These steps create the folder in a terminal, for example if you do not use VS Code.
 
 1. Install uv by following the [official documentation](https://docs.astral.sh/uv/getting-started/installation/), and [Git](https://git-scm.com/).
-
-   With [the extension for VS Code](#the-extension-for-vs-code), you can stop here. It does the other two steps for you.
 
 2. Create a folder for your songs. You can give it any name except `uzupy`. `--python 3.12` means Python 3.12 or newer, which uv downloads if needed.
 
@@ -54,17 +70,15 @@ There are two parts to install: uzupy itself, with uv, and the extension for VS 
    uv add git+https://github.com/tado/uzupy
    ```
 
-### The extension for VS Code
+To play in VS Code, install the extension as in step 2 of [With VS Code](#with-vs-code). Then choose **File > Open Folder**, open `my-uzu-songs` and trust it as in step 4.
 
-Install [uzupy for VS Code](https://marketplace.visualstudio.com/items?itemName=tadokoro.uzupy) from the Marketplace: in VS Code, open the Extensions view, search for `uzupy` and click **Install**.
-
-If you do not have a folder with uzupy yet, open the Command Palette with **Control+Shift+P** (**Command+Shift+P** on a Mac) and run **uzupy: Create New Project**. Type a name such as `my-uzu-songs` and choose the folder in which to create it. uv then sets up uzupy there, and you can open the new project.
-
-You can also install the extension without the Marketplace, since uzupy contains a copy. Run this in the folder with your songs.
+uzupy also contains a copy of the extension. This installs it without the Marketplace:
 
 ```bash
 uv run uzupy vscode
 ```
+
+Without VS Code, run `uv run uzupy` in the folder for an interactive session.
 
 ### SuperDirt
 
@@ -92,11 +106,7 @@ If you installed uzupy earlier with `uv tool install`, you can remove that copy 
 
 1. Start SuperDirt in SuperCollider by running `SuperDirt.start`. uzupy sends to port 57120, the default.
 
-2. In VS Code, choose **File > Open Folder** and open `my-uzu-songs`. If VS Code asks whether you trust the authors, answer yes. If it shows a bar about Restricted Mode, click **Manage** and then **Trust**. The extension does not run otherwise.
-
-3. If you created the folder with the extension, open the file `song.py`, which contains the code below, and go on with step 5. Otherwise, click **New File** in the Explorer on the left and name the file `song.py`. Any name that ends in `.py` will do.
-
-4. Type this into the file.
+2. In VS Code, open the file `song.py` in your project. It contains these two patterns.
 
    ```python
    from uzupy import *
@@ -106,13 +116,15 @@ If you installed uzupy earlier with `uv tool install`, you can remove that copy 
    d2 << s("hh*8").gain("1.0 1.3")
    ```
 
-5. Put the cursor on the `d1` line and press **Control+Enter**. A kick drum starts to play.
+   If you created the folder by hand, click **New File** in the Explorer on the left, name the file `song.py` and type this into it. Any name that ends in `.py` will do.
 
-6. Do the same on the `d2` line. A hi-hat joins in while the kick drum keeps playing.
+3. Put the cursor on the `d1` line and press **Control+Enter**. A kick drum starts to play.
 
-7. Change `bd*4` to `bd(3,8)` and press **Control+Enter** on that line again. The rhythm changes without stopping.
+4. Do the same on the `d2` line. A hi-hat joins in while the kick drum keeps playing.
 
-8. Press **Control+Alt+H** (**Control+Option+H** on a Mac) to stop all sound.
+5. Change `bd*4` to `bd(3,8)` and press **Control+Enter** on that line again. The rhythm changes without stopping.
+
+6. Press **Control+Alt+H** (**Control+Option+H** on a Mac) to stop all sound.
 
 ### Keys
 
@@ -125,8 +137,6 @@ If you installed uzupy earlier with `uv tool install`, you can remove that copy 
 - The keys only work in files that import `uzupy`.
 - While you type, the extension suggests functions with a description and examples. If you only see the names, press Control+Space or click the arrow next to the name.
 - If you run something that never ends, use "uzupy: Restart" from the Command Palette.
-
-Without VS Code, run `uv run uzupy` in the folder for an interactive session.
 
 ### A longer example
 
